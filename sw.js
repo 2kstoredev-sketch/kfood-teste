@@ -1,5 +1,5 @@
 // KFood — service worker simples (cache do app para abrir offline depois da primeira visita).
-const CACHE = 'kfood-v2';
+const CACHE = 'kfood-v3';
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', './index.html', './manifest.webmanifest', './icon.svg'])).then(() => self.skipWaiting()));
 });
