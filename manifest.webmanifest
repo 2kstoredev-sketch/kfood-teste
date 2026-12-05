@@ -1,0 +1,14 @@
+{
+  "name": "KFood · Produção e estoque",
+  "short_name": "KFood",
+  "description": "Controle de produção de alimentos da K'INFOR: insumos, preparo, porcionamento, fichas técnicas, etiquetas e venda por peso.",
+  "lang": "pt-BR",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b102c",
+  "theme_color": "#0b102c",
+  "icons": [
+    {"src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}
+  ]
+}
