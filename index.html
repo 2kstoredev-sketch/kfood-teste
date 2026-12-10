@@ -165,9 +165,9 @@ function makeDashboard(){
 
 function lotView(l){return esc(l.source)+' → '+esc(l.target)+' · '+fmt(l.input)+' g → '+fmt(l.output)+' g · rendimento '+fmt(l.yieldPct)+'% · '+money(l.perKg)+'/kg'}
 function render(){snapshot=localStorage.getItem(key);state=ensureCuts(snapshot?JSON.parse(snapshot):structuredClone(initial));let {items,recipes,log}=state;
-app.innerHTML='<section><h2>Estoque da cozinha</h2><ul>'+items.map(x=>'<li>'+esc(x.name)+' · <b>'+fmt(x.qty)+' '+x.unit+'</b></li>').concat(recipes.map(x=>'<li>'+esc(x.name)+' · <b>'+fmt(x.qty)+' un prontas</b></li>')).join('')+'</ul></section><section><h2>Entrada de insumos</h2>'+form('entrada',select('Insumo','ei',items)+field('Quantidade comprada','eq',pos)+'<label>Medida<select id="entryMeasure"><option value="1">Unidade do cadastro</option><option value="1000">kg (insumo em g)</option></select></label>'+field('Valor total da entrada (R$)','paid',costInput),'Registrar entrada')+'</section><section><h2>Preparar e porcionar</h2><p>Pese a matéria-prima que vai para a panela. Depois do preparo, pese o alimento pronto sem o recipiente. Confira a prévia antes de concluir.</p>'+form('lote',select('Insumo bruto','raw',items)+'<label>Medida dos pesos<select id="lotMeasure"><option value="1000">kg</option><option value="1">g</option></select></label>'+field('Peso enviado','wi',pos)+select('Insumo pronto','ready',items)+field('Peso após preparo','wo',pos)+field('Gramas por pacote (opcional)','portion','type="number" min="0.001" step="0.001" value="90"')+operatorFields()+'<p id="forecast"></p>','Concluir lote')+'</section><section><h2>Produção por receita</h2>'+form('producao',select('Receita','pr',recipes)+field('Número de receitas','pq',whole+' value="1"')+'<p id="preview"></p>','Confirmar produção')+'</section><section><h2>Saída de produtos prontos</h2>'+form('saida',select('Produto','sr',recipes)+field('Unidades','sq',whole)+'<label>Motivo<select id="why"><option>Venda</option><option>Perda</option></select></label>','Registrar saída')+'</section><section><details><summary>Cadastrar insumo</summary>'+form('insumo',field('Nome','iname')+'<label>Unidade<select id="unit"><option>g</option><option>ml</option><option>un</option></select></label>','Cadastrar')+'</details></section><section><details><summary>Criar ficha técnica</summary><p>Informe o consumo por receita. Deixe em branco os insumos que não entram no preparo.</p>'+form('receita',field('Produto pronto','rname')+field('Rendimento em unidades','rend',whole)+items.map((x,i)=>field(esc(x.name)+' ('+x.unit+')','p'+i,'type="number" min="0" step=".001"')).join(''),'Salvar ficha')+'</details></section><section><h2>Comparativo de lotes</h2><ul>'+state.lotes.slice().reverse().map(l=>'<li>'+new Date(l.date).toLocaleDateString('pt-BR')+' · '+lotView(l)+'</li>').join('')+'</ul><button type="button" onclick="exportData()">Exportar dados (JSON)</button></section><section><h2>Histórico</h2><ul>'+log.slice().reverse().map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>'+(log.length?'':'Nenhum movimento registrado.')+'</section>';preview();showReport();makeDashboard();showVendors();extraPanels();guideView();hrRefresh();paintShell()}
-function preview(){let r=state.recipes[num('pr')],n=num('pq');document.querySelector('#preview').textContent='Consumo previsto • '+r.parts.map((p,i)=>p?fmt(p*n)+' '+state.items[i].unit+' de '+state.items[i].name:null).filter(Boolean).join(', ')+' → '+fmt(n*r.yield)+' un prontas · Custo da receita: '+money(dishCost(r,state.items))+' · Custo por porção: '+money(dishCost(r,state.items)/r.yield)}
-app.oninput=e=>{if(['pr','pq'].includes(e.target.id))preview();if(['lotMeasure','wi','wo','portion'].includes(e.target.id)){const w=num('wo')*num('lotMeasure'),p=num('portion'),n=p?Math.floor(Math.round(w*1000)/Math.round(p*1000)):0;byId('forecast').textContent=p&&w?n+' pacotes completos · '+fmt(w-n*p)+' g avulsos':''}};
+app.innerHTML='<section><h2>Estoque da cozinha</h2><ul>'+items.map(x=>'<li>'+esc(x.name)+' · <b>'+fmt(x.qty)+' '+x.unit+'</b></li>').concat(recipes.map(x=>'<li>'+esc(x.name)+' · <b>'+fmt(x.qty)+' un prontas</b></li>')).join('')+'</ul></section><section><h2>Entrada de insumos</h2>'+form('entrada',select('Insumo','ei',items)+field('Quantidade comprada','eq',pos)+'<label>Medida<select id="entryMeasure"><option value="1">Unidade do cadastro</option><option value="1000">kg (insumo em g)</option></select></label>'+field('Valor total da entrada (R$)','paid',costInput),'Registrar entrada')+'</section><section><h2>Preparar e porcionar</h2><p>Pese a matéria-prima que vai para a panela. Depois do preparo, pese o alimento pronto sem o recipiente. Confira a prévia antes de concluir.</p>'+form('lote',select('Insumo bruto','raw',items)+'<label>Medida dos pesos<select id="lotMeasure"><option value="1000">kg</option><option value="1">g</option></select></label>'+field('Peso enviado','wi',pos)+select('Insumo pronto','ready',items)+field('Peso após preparo','wo',pos)+field('Gramas por pacote (opcional)','portion','type="number" min="0.001" step="0.001" value="90"')+operatorFields()+'<p id="forecast"></p>','Concluir lote')+'</section><section id="preparo"><h2>Cadastrar preparo</h2><p>Cadastre o preparo uma vez: nome, quanto rende e quanto vai de cada insumo. Deixe em branco o que não entra. Depois é só produzir aqui embaixo, que o estoque baixa sozinho.</p>'+form('receita',field('Nome do preparo','rname')+field('Rendimento em unidades','rend',whole)+items.map((x,i)=>field(esc(x.name)+' ('+x.unit+')','p'+i,'type="number" min="0" step=".001"')).join('')+'<p id="preparoCusto" aria-live="polite"></p>','Salvar preparo')+'<h3>Preparos cadastrados</h3><ul>'+(recipes.map(r=>'<li><b>'+esc(r.name)+'</b> · rende '+fmt(r.yield)+' un · '+r.parts.map((q,i)=>q&&items[i]?fmt(q)+' '+items[i].unit+' de '+esc(items[i].name):null).filter(Boolean).join(', ')+' · custo '+money(dishCost(r,items))+' ('+money(dishCost(r,items)/r.yield)+'/un)</li>').join('')||'<li>Nenhum preparo ainda.</li>')+'</ul></section><section><h2>Produzir preparo</h2>'+form('producao',select('Preparo','pr',recipes)+field('Quantas vezes o preparo','pq',whole+' value="1"')+'<p id="preview"></p>','Confirmar produção')+'</section><section><h2>Saída de produtos prontos</h2>'+form('saida',select('Produto','sr',recipes)+field('Unidades','sq',whole)+'<label>Motivo<select id="why"><option>Venda</option><option>Perda</option></select></label>','Registrar saída')+'</section><section><details><summary>Cadastrar insumo</summary>'+form('insumo',field('Nome','iname')+'<label>Unidade<select id="unit"><option>g</option><option>ml</option><option>un</option></select></label>','Cadastrar')+'</details></section><section><h2>Comparativo de lotes</h2><ul>'+state.lotes.slice().reverse().map(l=>'<li>'+new Date(l.date).toLocaleDateString('pt-BR')+' · '+lotView(l)+'</li>').join('')+'</ul><button type="button" onclick="exportData()">Exportar dados (JSON)</button></section><section><h2>Histórico</h2><ul>'+log.slice().reverse().map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>'+(log.length?'':'Nenhum movimento registrado.')+'</section>';preview();showReport();makeDashboard();showVendors();extraPanels();guideView();hrRefresh();paintShell()}
+function preview(){let r=state.recipes[num('pr')],n=num('pq');if(!r){document.querySelector('#preview').textContent='Cadastre um preparo aqui em cima primeiro.';return}document.querySelector('#preview').textContent='Consumo previsto • '+r.parts.map((p,i)=>p?fmt(p*n)+' '+state.items[i].unit+' de '+state.items[i].name:null).filter(Boolean).join(', ')+' → '+fmt(n*r.yield)+' un prontas · Custo da receita: '+money(dishCost(r,state.items))+' · Custo por porção: '+money(dishCost(r,state.items)/r.yield)}
+app.oninput=e=>{if(e.target.closest&&e.target.closest('#receita')){const c=state.items.reduce((v,x,i)=>v+(num('p'+i)||0)*(x.avg||0),0),r=num('rend');byId('preparoCusto').textContent=c?'Custo do preparo: '+money(c)+(r?' · '+money(c/r)+' por unidade':''):'Custo aparece aqui quando os insumos tiverem entrada com valor.'}if(['pr','pq'].includes(e.target.id))preview();if(['lotMeasure','wi','wo','portion'].includes(e.target.id)){const w=num('wo')*num('lotMeasure'),p=num('portion'),n=p?Math.floor(Math.round(w*1000)/Math.round(p*1000)):0;byId('forecast').textContent=p&&w?n+' pacotes completos · '+fmt(w-n*p)+' g avulsos':''}};
 app.onsubmit=e=>{e.preventDefault();try{if(localStorage.getItem(key)!==snapshot){render();throw Error('O estoque mudou em outra aba. Confira os valores e tente novamente.')}let next=structuredClone(state),{items,recipes}=next,msg;
 switch(e.target.id){
 case 'insumo':case 'receita':{let ingredient=e.target.id==='insumo',name=val(ingredient?'iname':'rname');if(!name||[...items,...recipes].some(x=>x.name.toLowerCase()===name.toLowerCase()))throw Error('Informe um nome único.');if(ingredient)items.push({name,qty:0,unit:val('unit')});else{let parts=items.map((_,i)=>num('p'+i));if(!parts.some(Boolean))throw Error('Informe pelo menos um insumo.');recipes.push({name,parts,yield:num('rend'),qty:0})}msg='Cadastro de '+name;break}
@@ -649,50 +649,27 @@ function syncLoginClass(){
 if(signin&&window.MutationObserver){ new MutationObserver(syncLoginClass).observe(signin,{attributes:true,attributeFilter:['hidden']}); }
 syncLoginClass();
 
-/* ----- voz CORRIGIDA (padrão da casa, igual ao 2kStore global) -----
-   A lista de vozes carrega de forma assíncrona (voiceschanged) e, no
-   iOS, só depois da primeira interação: recarrega no início, no evento
-   e a cada interação. Prefere voz pt-BR LOCAL (as de rede podem falhar
-   em silêncio); resume() antes de falar; cancel() só quando algo está
-   falando/enfileirado (no iOS, cancelar logo antes de falar engole a
-   frase); se a fala falhar, tenta 1x sem forçar a voz; se o aparelho
-   não tiver síntese de voz, avisa UMA vez por sessão no balão — nunca
-   falha em silêncio. A voz é a instalada no aparelho/navegador. ----- */
-var kzInteragiu=false;
-var kzVozes=[], kzVozEscolhida=null, kzVozAvisou=false;
-function kzCarregarVozes(){
-  if(!('speechSynthesis' in window)) return;
-  var vs=[]; try{ vs=speechSynthesis.getVoices()||[]; }catch(e){ vs=[]; }
-  if(vs.length) kzVozes=vs;
-  kzVozEscolhida=null;
-  var i;
-  for(i=0;i<kzVozes.length;i++) if(/pt[-_]BR/i.test(kzVozes[i].lang)&&kzVozes[i].localService){ kzVozEscolhida=kzVozes[i]; break; }
-  if(!kzVozEscolhida) for(i=0;i<kzVozes.length;i++) if(/pt[-_]BR/i.test(kzVozes[i].lang)){ kzVozEscolhida=kzVozes[i]; break; }
-  if(!kzVozEscolhida) for(i=0;i<kzVozes.length;i++) if(/^pt/i.test(kzVozes[i].lang)){ kzVozEscolhida=kzVozes[i]; break; }
+/* Voz oficial do K'Zinho: áudios pré-gerados na voz Genial Custard
+   (kz-voz.js, carregado na primeira fala). Sem speechSynthesis do
+   aparelho — frase sem áudio fica só no balão, nunca em outra voz. */
+var kzInteragiu=false, kzAudio=null, kzVozCarregando=null;
+function kzPararFala(){ if(kzAudio){ try{kzAudio.pause();}catch(e){} kzAudio=null; } }
+function kzCarregarVoz(cb){
+  if(window.KZ_VOZ_GENIAL_CUSTARD) return cb();
+  if(kzVozCarregando) return kzVozCarregando.push(cb);
+  kzVozCarregando=[cb];
+  var sc=document.createElement('script'); sc.src='kz-voz.js';
+  sc.onload=sc.onerror=function(){ var f=kzVozCarregando; kzVozCarregando=null; f.forEach(function(x){x();}); };
+  document.head.appendChild(sc);
 }
-function kzVozBR(){ if(!kzVozes.length) kzCarregarVozes(); return kzVozEscolhida; }
-if('speechSynthesis' in window){ kzCarregarVozes(); try{ speechSynthesis.addEventListener('voiceschanged',kzCarregarVozes); }catch(e){} }
-function kzAvisarSemVoz(){
-  if(kzVozAvisou) return;
-  kzVozAvisou=true;
-  if(ajudaPref==='on'&&!kzMinimizado) kzMostrarBalao('Neste aparelho o navegador não tem voz em português — por aqui eu falo só por texto, tá? As dicas continuam no balão!');
-}
-function kzPararFala(){ if('speechSynthesis' in window){ try{ speechSynthesis.cancel(); }catch(e){} } }
-function kzFalar(texto,tentativa){
+function kzFalar(texto){
   if(vozPref!=='on'||ajudaPref!=='on'||!kzInteragiu) return;
-  if(!('speechSynthesis' in window)){ kzAvisarSemVoz(); return; }
-  try{
-    if(speechSynthesis.speaking||speechSynthesis.pending) speechSynthesis.cancel();
-    if(speechSynthesis.resume) speechSynthesis.resume();
-    var u=new SpeechSynthesisUtterance(texto);
-    u.lang='pt-BR';
-    if(!tentativa){ var v=kzVozBR(); if(v) u.voice=v; }
-    u.rate=1.03;
-    u.onerror=function(){ if(!tentativa) kzFalar(texto,1); else kzAvisarSemVoz(); };
-    speechSynthesis.speak(u);
-  }catch(e){ if(!tentativa) kzFalar(texto,1); }
+  kzCarregarVoz(function(){
+    var src=(window.KZ_VOZ_GENIAL_CUSTARD||{})[texto]; if(!src) return;
+    kzPararFala(); kzAudio=new Audio(src); kzAudio.play().catch(function(){});
+  });
 }
-['pointerdown','keydown'].forEach(function(ev){ document.addEventListener(ev,function(){ kzInteragiu=true; kzCarregarVozes(); },{capture:true}); });
+['pointerdown','keydown'].forEach(function(ev){ document.addEventListener(ev,function(){ kzInteragiu=true; },{capture:true}); });
 
 /* ----- emotes expressivos (transformações CSS sobre o mascote oficial) ----- */
 var kzClasses=['trick-pulo','trick-giro','trick-aceno','emote-rir','emote-pensar','emote-apontar','emote-convite'];
