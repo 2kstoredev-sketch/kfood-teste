@@ -1010,8 +1010,143 @@ function ssPrecoApp(custo, taxasPct, margemPct){
   };
 }
 
+/* "Dá pra vender por esse preço?": confere um preço já pretendido contra
+   o custo do item, as taxas (que incidem sobre o preço FINAL) e a margem
+   mínima que a loja exige. Sobra = preço − taxas − custo; margem é sobre
+   o preço. Veredito: 'prejuizo' (sobra negativa), 'abaixo-da-margem'
+   (sobra, mas não bate a margem mínima) ou 'da'. O preço mínimo para a
+   margem sai do mesmo divisor de ssPrecoApp; com taxas + margem mínima
+   em 100% ou mais não existe preço que feche, e ele volta null (o
+   veredito do preço pretendido continua valendo). Taxas e margem mínima
+   são opcionais (vazio = zero). Custo ou preço <= 0, porcentagem negativa
+   ou valor não numérico devolve null — a tela avisa, não inventa conta.
+   A sobra é só depois do custo INFORMADO e das taxas: custo fixo que não
+   estiver no custo do item não entra. */
+function ssDaPraVender(custo, preco, taxasPct, margemMinPct){
+  const numero = x => (x == null || x === '' ? 0 : Number(x));
+  const c = numero(custo), p = numero(preco);
+  const taxas = numero(taxasPct), margemMin = numero(margemMinPct);
+  if(![c, p, taxas, margemMin].every(Number.isFinite)) return null;
+  if(c <= 0 || p <= 0 || taxas < 0 || margemMin < 0) return null;
+  const taxasValor = p * taxas / 100;
+  const sobra = p - taxasValor - c;
+  const margemPct = sobra / p * 100;
+  const minimo = ssPrecoApp(c, taxas, margemMin);
+  return {
+    custo: c, preco: p, taxasPct: taxas, margemMinPct: margemMin,
+    taxasValor, sobra, margemPct,
+    veredito: sobra < -1e-9 ? 'prejuizo'
+      : margemPct < margemMin - 1e-9 ? 'abaixo-da-margem' : 'da',
+    precoMinimo: minimo ? minimo.preco : null
+  };
+}
+
+/* Copo/porção de um tamanho a partir do custo médio do kg: ingredientes
+   = custoKg × gramas ÷ 1000, mais a embalagem daquele tamanho; o preço
+   sai do mesmo divisor de ssPrecoApp (taxas e margem sobre o preço
+   FINAL). Quem chama escolhe o custoKg — na tela é o custo médio por kg
+   vendido estimado da sessão, com ou sem o custo das perdas rateado
+   nesse kg. Embalagem, taxas e margem são opcionais (vazio = zero).
+   Custo do kg ou gramas <= 0, embalagem negativa, valor não numérico ou
+   taxas + margem >= 100% devolve null — a tela avisa, não inventa preço.
+   Supõe que o copo segue a composição média da sessão: copo montado com
+   outra mistura custa outra coisa. */
+function ssCopo(custoKg, gramas, embalagem, taxasPct, margemPct){
+  const numero = x => (x == null || x === '' ? 0 : Number(x));
+  const kg = numero(custoKg), g = numero(gramas), emb = numero(embalagem);
+  if(![kg, g, emb].every(Number.isFinite)) return null;
+  if(kg <= 0 || g <= 0 || emb < 0) return null;
+  const custoIngredientes = kg * g / 1000;
+  const custoTotal = custoIngredientes + emb;
+  const r = ssPrecoApp(custoTotal, taxasPct, margemPct);
+  if(!r) return null;
+  return {
+    custoKg: kg, gramas: g, embalagem: emb,
+    custoIngredientes, custoTotal,
+    taxasPct: r.taxasPct, margemPct: r.margemPct, divisor: r.divisor,
+    preco: r.preco, taxasValor: r.taxasValor,
+    margemValor: r.margemValor, liquido: r.liquido
+  };
+}
+
+/* Quantos copos o estoque central do principal sustenta, pelo principal
+   de cada copo, arredondado para baixo. Sem estoque ou sem principal no
+   copo, null — a tela mostra "—", não chuta. Teto só pelo principal:
+   bancada, acompanhamentos, embalagem e perdas futuras ficam fora. */
+function ssCoposDoEstoque(estoqueKg, principalG){
+  if(!(ssN(estoqueKg) > 0) || !(ssN(principalG) > 0)) return null;
+  return Math.floor(ssN(estoqueKg) * 1000 / ssN(principalG));
+}
+
+/* Porcionamento padrão salvo em config.porcoes: [{nome, principalG,
+   acompanhamentosG}]. Só volta porção com gramas finitas, nenhuma
+   negativa e total maior que zero — linha em branco ou torta fica de
+   fora, sem completar valor que a loja não informou. */
+function ssPorcoes(config){
+  const lista = (config && Array.isArray(config.porcoes)) ? config.porcoes : [];
+  return lista.map((p, i) => {
+    const principalG = Number(p && p.principalG), acompanhamentosG = Number(p && p.acompanhamentosG);
+    return { nome: String((p && p.nome) || ('Porção ' + (i + 1))),
+             principalG, acompanhamentosG, gramas: principalG + acompanhamentosG };
+  }).filter(p => Number.isFinite(p.principalG) && Number.isFinite(p.acompanhamentosG)
+    && p.principalG >= 0 && p.acompanhamentosG >= 0 && p.gramas > 0);
+}
+
+/* Custo médio do kg DESTA porção, pela divisão dela (principal ×
+   acompanhamentos), para o ssCopo não cobrar a mistura padrão pelo
+   custo da mistura média da sessão. Grupo com gramas mas sem custo
+   conhecido (<= 0) devolve null: sem custo não há preço honesto. */
+function ssCustoKgPorcao(porcao, custoPrincipalKg, custoAcompanhamentosKg){
+  if(!porcao || !(porcao.gramas > 0)) return null;
+  if(porcao.principalG > 0 && !(ssN(custoPrincipalKg) > 0)) return null;
+  if(porcao.acompanhamentosG > 0 && !(ssN(custoAcompanhamentosKg) > 0)) return null;
+  return (porcao.principalG * ssN(custoPrincipalKg)
+    + porcao.acompanhamentosG * ssN(custoAcompanhamentosKg)) / porcao.gramas;
+}
+
+/* Planilha A–M da apuração, em CSV para o Excel brasileiro (; e decimal
+   com vírgula), com as contas VIVAS nas células: F consumo = B+C−D−E,
+   I vendido estimado = F−G−H, K custo vendido = I×J, L custo das
+   perdas = G×J e M participação = I ÷ I do total × 100. Mexer numa
+   pesagem na planilha recalcula o resto. As fórmulas com SE/SOMA vão
+   entre aspas porque o ; delas é também o separador do CSV. Linha de
+   total só quando há ingrediente com movimento; J do total fica em
+   branco (custo/kg não se soma). */
+function ssPlanilhaAM(calc){
+  const cabecalho = ['Produto', 'Inicial kg', 'Reposições kg', 'Devoluções kg', 'Final kg',
+    'Consumo kg', 'Perdas kg', 'Justificadas kg', 'Vendido estimado kg', 'Custo/kg R$',
+    'Custo vendido R$', 'Custo perdas R$', 'Participação %'];
+  const produtos = ((calc && calc.porProduto) || []).filter(ssMovido);
+  const linhas = [cabecalho.map(ssCsvTexto).join(';')];
+  if(!produtos.length) return linhas.join('\r\n');
+  const linhaTotal = produtos.length + 2;
+  produtos.forEach((x, i) => {
+    const n = i + 2;
+    const nome = /^[=+\-@]/.test(x.nome || '') ? "'" + x.nome : (x.nome || '');
+    linhas.push([
+      ssCsvTexto(nome),
+      ssCsvNumero(x.inicial, 3), ssCsvNumero(x.reposicoes, 3),
+      ssCsvNumero(x.devolucoes, 3), ssCsvNumero(x.final, 3),
+      '=B' + n + '+C' + n + '-D' + n + '-E' + n,
+      ssCsvNumero(x.perdas, 3), ssCsvNumero(x.justificadas, 3),
+      '=F' + n + '-G' + n + '-H' + n,
+      ssCsvNumero(x.custoKg, 2),
+      '=I' + n + '*J' + n, '=G' + n + '*J' + n,
+      ssCsvTexto('=SE($I$' + linhaTotal + '=0;0;I' + n + '/$I$' + linhaTotal + '*100)')
+    ].join(';'));
+  });
+  const soma = col => '=SOMA(' + col + '2:' + col + (linhaTotal - 1) + ')';
+  const t = linhaTotal;
+  linhas.push([
+    ssCsvTexto('Total'), soma('B'), soma('C'), soma('D'), soma('E'),
+    '=B' + t + '+C' + t + '-D' + t + '-E' + t, soma('G'), soma('H'),
+    '=F' + t + '-G' + t + '-H' + t, '', soma('K'), soma('L'), soma('M')
+  ].join(';'));
+  return linhas.join('\r\n');
+}
+
 if(typeof module !== 'undefined' && module.exports){
-  module.exports = { ssCalc, ssLiquido, ssParseCSV, ssParseNumeroBR, ssVendaValida, ssPrecoApp };
+  module.exports = { ssCalc, ssLiquido, ssParseCSV, ssParseNumeroBR, ssVendaValida, ssPrecoApp, ssDaPraVender, ssCopo, ssCoposDoEstoque, ssPorcoes, ssCustoKgPorcao, ssPlanilhaAM };
 }
 
 /* ---------------- constantes e estado da tela ---------------- */
@@ -1031,6 +1166,10 @@ let ssMsg = '';                                   /* recado da última importaç
 let ssSim = { preco: '', perda: '', custo: '' };  /* cenário do simulador */
 let ssApp = { custo: '', plataforma: '', outras: '', margem: '', ativo: false };
                                                   /* preço p/ aplicativo (só tela) */
+let ssVender = { custo: '', preco: '', taxas: '', margem: '', ativo: false };
+                                                  /* dá pra vender? (só tela) */
+let ssCopoTela = { custom: '', embalagem: '', taxas: '', margem: '', perdas: false };
+                                                  /* copo por tamanho (só tela) */
 
 function ssId(p){ return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 
@@ -1163,6 +1302,7 @@ function ssInjetarCSS(){
     + '.ss-vermelho{background:#FDECEC;border:1px solid #E57373;color:#6D1010}'
     + '.ss-amarelo{background:#FFF6DE;border:1px solid #E3C565;color:#5C4700}'
     + '.ss-roxo{background:#EFE9FD;border:1px solid #A855F7;color:#3524A8}'
+    + '.ss-verde{background:#E6F4EA;border:1px solid #57A773;color:#14532D}'
     + '.ss-nota{background:#F6F4FB;border-left:5px solid #A855F7;border-radius:8px;padding:8px 12px}'
     + '.ss-vazio{color:#4B4766}.ss-check{display:flex;gap:8px;align-items:center}'
     + '.ss-check input{width:auto}#ssPanel textarea{width:100%;min-height:90px;box-sizing:border-box}'
@@ -1402,6 +1542,209 @@ function ssPrecoAppHtml(d, calc){
     + '<button type="button" id="ssAppLimpar">Limpar</button>' + corpo + '</details>';
 }
 
+/* O caminho inverso do preço para aplicativo: o preço já existe na cabeça
+   (ou no cardápio do concorrente) e a conta diz se ele se sustenta.
+   Nada é gravado — é conta de tela. */
+function ssDaPraVenderHtml(){
+  const rotulos = { 'prejuizo': 'Prejuízo', 'abaixo-da-margem': 'Abaixo da margem mínima',
+                    'da': 'Dá pra vender' };
+  let corpo = '';
+  if(ssVender.ativo){
+    const r = ssDaPraVender(ssVender.custo, ssVender.preco, ssVender.taxas, ssVender.margem);
+    if(!r){
+      corpo = '<p class="ss-alerta ss-vermelho">Não dá para conferir assim: custo e preço '
+        + 'precisam ser maiores que zero e nenhuma porcentagem pode ser negativa.</p>';
+    } else {
+      corpo = '<p class="ss-alerta '
+        + (r.veredito === 'prejuizo' ? 'ss-vermelho'
+          : r.veredito === 'abaixo-da-margem' ? 'ss-amarelo' : 'ss-verde') + '">'
+        + (r.veredito === 'prejuizo'
+            ? '<b>Não dá:</b> a ' + money(r.preco) + ' faltam ' + money(-r.sobra)
+              + ' por item depois do custo e das taxas.'
+            : r.veredito === 'abaixo-da-margem'
+              ? '<b>Sobra, mas não bate a sua margem mínima:</b> ' + money(r.sobra)
+                + ' por item (' + ssPct(r.margemPct, 1) + ' do preço, contra '
+                + ssPct(r.margemMinPct, 1) + ' pedidos).'
+              : '<b>Dá pra vender por ' + money(r.preco) + ':</b> sobram ' + money(r.sobra)
+                + ' por item (' + ssPct(r.margemPct, 1) + ' do preço)'
+                + (r.margemMinPct ? ', batendo a margem mínima de ' + ssPct(r.margemMinPct, 1) : '')
+                + '.')
+        + '</p>'
+        + ssMetricas([
+            ['Taxas', money(r.taxasValor), ssPct(r.taxasPct, 1) + ' do preço final'],
+            ['Sobra por item', money(r.sobra), 'preço − taxas − custo de ' + money(r.custo)],
+            ['Margem sobre o preço', ssPct(r.margemPct, 1),
+             r.margemMinPct ? 'mínima pedida: ' + ssPct(r.margemMinPct, 1) : 'sem margem mínima pedida'],
+            ['Preço mínimo para a margem',
+             r.precoMinimo == null ? '—' : money(r.precoMinimo),
+             r.precoMinimo == null
+               ? 'taxas + margem mínima chegam a 100% — nenhum preço fecha'
+               : 'custo ÷ (1 − taxas − margem mínima)']
+          ])
+        + '<h4>O mesmo item um pouco mais barato ou mais caro</h4>'
+        + '<small>Mesmo custo, mesmas taxas e mesma margem mínima; muda só o preço, '
+        + 'para ver onde a conta vira.</small>'
+        + ssTabela(['Preço', 'Taxas', 'Sobra por item', 'Margem sobre o preço', 'Veredito'],
+            [-20, -10, 0, 10, 20].map(variacao => {
+              const x = ssDaPraVender(r.custo, r.preco * (1 + variacao / 100),
+                                      r.taxasPct, r.margemMinPct);
+              return '<tr' + (variacao === 0 ? ' class="ss-total"' : '') + '><td><b>'
+                + money(x.preco) + '</b> <small>('
+                + (variacao === 0 ? 'seu preço' : (variacao > 0 ? '+' : '−') + Math.abs(variacao) + '%')
+                + ')</small></td><td>' + money(x.taxasValor) + '</td>'
+                + '<td class="' + (x.sobra < 0 ? 'ss-neg' : '') + '"><b>' + money(x.sobra) + '</b></td>'
+                + '<td>' + ssPct(x.margemPct, 1) + '</td><td>' + rotulos[x.veredito] + '</td></tr>';
+            }))
+        + '<small>A sobra é só depois do custo informado e das taxas em %: equipe, aluguel '
+        + 'e outro custo fixo que não estiver dentro do custo do item não entram nesta conta.</small>';
+    }
+  }
+  return '<details><summary>Dá pra vender por esse preço?</summary>'
+    + '<p class="ss-nota">Você já tem um preço na cabeça — aqui a conta confere se ele se '
+    + 'sustenta: <b>sobra = preço − taxas − custo</b>, com as taxas incidindo sobre o preço '
+    + 'final e a margem medida sobre o preço. Troque o preço e confira quantos itens quiser, '
+    + 'um de cada vez.</p>'
+    + ssCampoMoney('Custo total do item (R$)', 'ssVenderCusto',
+        ssVender.custo === '' ? '' : ssBr(ssVender.custo, 2))
+    + ssCampoMoney('Preço pretendido (R$)', 'ssVenderPreco',
+        ssVender.preco === '' ? '' : ssBr(ssVender.preco, 2))
+    + '<label>Taxas totais % do preço final (opcional — plataforma, cartão, impostos…)<input id="ssVenderTaxas" type="number" min="0" step="0.1" value="' + esc(ssVender.taxas) + '"></label>'
+    + '<label>Margem mínima % do preço (opcional)<input id="ssVenderMargem" type="number" min="0" step="0.1" value="' + esc(ssVender.margem) + '"></label>'
+    + '<button type="button" id="ssVenderBtn">Conferir preço</button> '
+    + '<button type="button" id="ssVenderLimpar">Limpar</button>' + corpo + '</details>';
+}
+
+/* Porcionamento padrão da loja, salvo em config.porcoes (até 4 porções:
+   nome, gramas do principal e gramas de acompanhamentos). Sem porção
+   salva, o copo por tamanho parte de 300/400/500/700 g; com porção
+   salva, ela é o padrão inicial da tabela. Nenhuma divisão vem
+   preenchida de fábrica — quem sabe a porção é a loja. */
+function ssPorcionamentoHtml(d){
+  const salvas = Array.isArray(d.config.porcoes) ? d.config.porcoes : [];
+  let campos = '';
+  for(let i = 0; i < 4; i++){
+    const p = salvas[i] || {};
+    campos += '<h4>Porção ' + (i + 1) + '</h4>'
+      + '<label>Nome do tamanho (opcional)<input id="ssPorcaoNome' + i + '" maxlength="40" value="' + esc(p.nome || '') + '"></label>'
+      + '<label>Principal (g)<input id="ssPorcaoPrincipal' + i + '" type="number" min="0" step="1" value="' + esc(p.principalG == null ? '' : p.principalG) + '"></label>'
+      + '<label>Acompanhamentos (g)<input id="ssPorcaoAcomp' + i + '" type="number" min="0" step="1" value="' + esc(p.acompanhamentosG == null ? '' : p.acompanhamentosG) + '"></label>';
+  }
+  return '<details><summary>Porcionamento padrão (tamanhos da loja)</summary>'
+    + '<p class="ss-nota">Informe as porções que a loja monta — gramas do <b>principal</b> e '
+    + 'gramas de <b>acompanhamentos</b> em cada tamanho. Fica salvo na configuração e vira o '
+    + 'padrão inicial de "Precificar copo/porção por tamanho"; sem porção salva, a tabela parte '
+    + 'de 300, 400, 500 e 700 g na composição média da sessão. Linha em branco é ignorada.</p>'
+    + '<form id="ssPorcoesForm">' + campos + '<button>Salvar porcionamento</button></form></details>';
+}
+
+/* Copo/porção por tamanho pelo custo médio real do kg vendido estimado
+   da sessão (composição apurada pelas pesagens da bancada). Perdas são
+   opcionais: com a caixinha marcada, o custo das perdas da sessão é
+   rateado no kg vendido; saídas justificadas ficam fora dos dois.
+   Porção configurada é cobrada pela divisão dela (custo do principal ×
+   custo dos acompanhamentos da sessão), não pela mistura média.
+   Nada é gravado aqui — é conta de tela. */
+function ssCopoHtml(d, calc){
+  const t = calc.totais;
+  const cabeca = '<details><summary>Precificar copo/porção por tamanho</summary>';
+  if(!(t.vendidoEstimado > 0) || !(t.custoMedioKgVendido > 0))
+    return cabeca + '<p class="ss-vazio">Lance as pesagens da sessão e o custo por kg dos '
+      + 'ingredientes para precificar o copo pelo custo médio real do kg vendido — sem '
+      + 'composição apurada na bancada, qualquer preço daqui seria chute.</p></details>';
+  const custoSemPerdas = t.custoMedioKgVendido;
+  const custoComPerdas = t.custoIngredientes / t.vendidoEstimado;
+  const custoKg = ssCopoTela.perdas ? custoComPerdas : custoSemPerdas;
+  const custoGrupoKg = principal => {
+    const linhas = calc.porProduto.filter(x => x.principal === principal);
+    const kg = linhas.reduce((a, x) => a + x.vendidoEstimado, 0);
+    const custo = linhas.reduce((a, x) =>
+      a + x.custoVendido + (ssCopoTela.perdas ? x.custoPerda : 0), 0);
+    return kg > 0 ? custo / kg : 0;
+  };
+  const gTxt = n => ssN(n).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' g';
+  /* estoque central só quando há UM principal com estoque: com dois,
+     somar os estoques fingiria que um substitui o outro */
+  const principais = d.products.filter(p => p.principal && p.ativo !== false);
+  const principal = principais.length === 1 ? principais[0] : null;
+  const estoqueKg = principal ? ssN(principal.estoqueKg) : 0;
+  const linhaPrincipal = principal
+    ? calc.porProduto.find(x => x.id === principal.id) : null;
+  const principalGporKg = linhaPrincipal ? linhaPrincipal.composicaoGporKg : 0;
+  const temEstoque = !!(principal && estoqueKg > 0);
+
+  const porcoes = ssPorcoes(d.config);
+  const daMedia = g => principalGporKg > 0 ? g * principalGporKg / 1000 : null;
+  const itens = porcoes.length
+    ? porcoes.map(p => ({
+        rotulo: p.nome + ' · ' + gTxt(p.gramas), gramas: p.gramas,
+        composicao: 'principal ' + gTxt(p.principalG) + ' + acompanhamentos ' + gTxt(p.acompanhamentosG),
+        custoKgItem: ssCustoKgPorcao(p, custoGrupoKg(true), custoGrupoKg(false)),
+        principalG: p.principalG }))
+    : [300, 400, 500, 700].map(g => ({
+        rotulo: gTxt(g), gramas: g, composicao: 'composição média da sessão',
+        custoKgItem: custoKg, principalG: daMedia(g) }));
+  const custom = ssN(ssCopoTela.custom);
+  if(custom > 0) itens.push({ rotulo: gTxt(custom) + ' (seu tamanho)', gramas: custom,
+    composicao: 'composição média da sessão', custoKgItem: custoKg, principalG: daMedia(custom) });
+
+  const embalagem = ssN(ssCopoTela.embalagem), taxas = ssN(ssCopoTela.taxas);
+  const margem = ssN(ssCopoTela.margem);
+  let corpo;
+  if(embalagem < 0 || taxas < 0 || margem < 0 || taxas + margem >= 100){
+    corpo = '<p class="ss-alerta ss-vermelho">Não dá para calcular assim: nenhuma porcentagem '
+      + 'pode ser negativa e taxas + margem têm de ficar abaixo de 100% do preço final (aqui '
+      + 'somam ' + ssPct(taxas + margem, 1) + ').</p>';
+  } else {
+    corpo = ssTabela(
+      ['Tamanho', 'Composição', 'Custo dos ingredientes', 'Embalagem', 'Custo total',
+       'Preço sugerido'].concat(temEstoque ? ['Copos do estoque central do principal'] : []),
+      itens.map(item => {
+        const r = item.custoKgItem == null ? null
+          : ssCopo(item.custoKgItem, item.gramas, embalagem, taxas, margem);
+        const copos = temEstoque
+          ? '<td>' + (item.principalG > 0
+              ? ssCoposDoEstoque(estoqueKg, item.principalG) : '—') + '</td>' : '';
+        if(!r) return '<tr><td><b>' + esc(item.rotulo) + '</b></td><td>' + esc(item.composicao)
+          + '</td><td colspan="4">sem custo do principal ou dos acompanhamentos nesta sessão — '
+          + 'sem preço inventado</td>' + copos + '</tr>';
+        return '<tr><td><b>' + esc(item.rotulo) + '</b></td><td>' + esc(item.composicao) + '</td>'
+          + '<td>' + money(r.custoIngredientes) + '</td><td>' + money(r.embalagem) + '</td>'
+          + '<td><b>' + money(r.custoTotal) + '</b></td>'
+          + '<td><b>' + money(r.preco) + '</b></td>' + copos + '</tr>';
+      }))
+      + (taxas + margem === 0
+        ? '<small>Sem taxas nem margem informadas, o "preço sugerido" é só o custo total. '
+          + 'Informe taxas e margem para ele virar preço de venda.</small><br>' : '')
+      + (temEstoque
+        ? '<small>Copos do estoque: ' + ssKg(estoqueKg) + ' de ' + esc(principal.nome)
+          + ' no estoque central ÷ o principal de cada copo'
+          + (principalGporKg > 0 && !porcoes.length
+              ? ' (' + fmt(Math.round(principalGporKg)) + ' g por kg na composição da sessão)' : '')
+          + ', arredondado para baixo. É o teto só pelo principal central: não conta o que já '
+          + 'está na bancada, nem acompanhamentos, embalagem ou perdas futuras.</small>'
+        : '<small>Sem um único produto principal com estoque central informado, a conta de '
+          + 'quantos copos saem do estoque não aparece — não é dado para chutar.</small>');
+  }
+  return cabeca
+    + '<p class="ss-nota">O custo do kg vem da <b>sessão</b>: ' + money(custoSemPerdas)
+    + '/kg vendido estimado (' + ssKg(t.vendidoEstimado) + ', composição apurada pelas pesagens '
+    + 'da bancada), ou ' + money(custoComPerdas) + '/kg com o custo das perdas rateado. O preço '
+    + 'sai do divisor <b>custo ÷ (1 − taxas − margem)</b>, com taxas e margem sobre o preço '
+    + 'final. Copo montado com outra mistura custa outra coisa.</p>'
+    + (calc.porProduto.filter(ssMovido).some(x => !(x.custoKg > 0))
+      ? '<p class="ss-alerta ss-amarelo">Ingrediente com movimento e sem custo por kg no '
+        + 'cadastro: o custo do copo está incompleto, para baixo.</p>' : '')
+    + '<label class="ss-check"><input id="ssCopoPerdas" type="checkbox"'
+    + (ssCopoTela.perdas ? ' checked' : '') + '> Incluir as perdas da sessão no custo do kg</label>'
+    + ssCampoMoney('Embalagem por copo (R$, opcional — a mesma em todos os tamanhos)', 'ssCopoEmbalagem',
+        ssCopoTela.embalagem === '' ? '' : ssBr(ssCopoTela.embalagem, 2))
+    + '<label>Taxas totais % do preço final (opcional — plataforma, cartão, impostos…)<input id="ssCopoTaxas" type="number" min="0" step="0.1" value="' + esc(ssCopoTela.taxas) + '"></label>'
+    + '<label>Margem desejada % do preço final (opcional)<input id="ssCopoMargem" type="number" min="0" step="0.1" value="' + esc(ssCopoTela.margem) + '"></label>'
+    + '<label>Seu tamanho (g, opcional)<input id="ssCopoCustom" type="number" min="0" step="1" value="' + esc(ssCopoTela.custom) + '"></label>'
+    + '<button type="button" id="ssCopoBtn">Recalcular copos</button> '
+    + '<button type="button" id="ssCopoLimpar">Limpar</button>' + corpo + '</details>';
+}
+
 /* Curva ABC: A = itens que somam os primeiros ~80%, B até ~95%, C o resto. */
 function ssABC(linhas, campo, formato){
   const ordenadas = linhas.filter(x => x[campo] > 0).slice().sort((x, y) => y[campo] - x[campo]);
@@ -1567,6 +1910,16 @@ function ssExportarCSV(d, sessao, calc){
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
 
+/* Mesma apuração em planilha A–M com fórmulas vivas (ssPlanilhaAM). */
+function ssExportarPlanilhaAM(d, sessao, calc){
+  const blob = new Blob(['\ufeff' + ssPlanilhaAM(calc)], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'KFood-self-service-planilha-A-M-' + (sessao.data || today()) + '.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
 function ssImprimir(d, sessao, calc, tamanho){
   const t = calc.totais;
   const resumo = [
@@ -1640,7 +1993,8 @@ function ssRender(){
     + '<label>Dias de cobertura da compra<input id="ssCfgCobertura" type="number" min="1" max="90" step="1" value="' + esc(d.config.diasCobertura || 7) + '"></label>'
     + '<button>Salvar configuração</button>'
     + '<small>Digite só números, sem vírgula: 4990 vira 49,90. As despesas servem ao ponto de equilíbrio do simulador.</small>'
-    + '</form></details>';
+    + '</form></details>'
+    + ssPorcionamentoHtml(d);
 
   /* 2. produtos da bancada */
   html += '<details' + (d.products.length ? '' : ' open') + '><summary>Produtos da bancada (' + d.products.length + ')</summary>'
@@ -1782,8 +2136,11 @@ function ssRender(){
     html += ssPainelHtml(d, sessao, calc)
       + ssSimuladorHtml(d, calc)
       + ssPrecoAppHtml(d, calc)
+      + ssDaPraVenderHtml()
+      + ssCopoHtml(d, calc)
       + '<details><summary>Compras e reposição do estoque central</summary>' + ssComprasHtml(compras) + '</details>'
       + '<p><button type="button" id="ssExportBtn">Exportar apuração (CSV)</button> '
+      + '<button type="button" id="ssExportAMBtn">Planilha A–M com fórmulas (Excel)</button> '
       + '<button type="button" id="ssPrintA4">Imprimir A4 / PDF</button> '
       + '<button type="button" id="ssPrint80">Imprimir 80 mm</button></p>'
       + ssRelatoriosHtml(d, sessao, calc, compras);
@@ -1813,10 +2170,33 @@ function ssLigar(panel, d, sessao, calc){
   const sessaoId = sessao ? sessao.id : '';
 
   ssForm('ssConfigForm', () => ssMutar('Configuração', dados => {
-    dados.config = { nome: val('ssCfgNome'), precoKg: num('ssCfgPreco'),
-      despesas: num('ssCfgDespesas'), diasCobertura: num('ssCfgCobertura') || 7 };
+    /* Object.assign preserva o porcionamento salvo em config.porcoes */
+    dados.config = Object.assign({}, dados.config, { nome: val('ssCfgNome'),
+      precoKg: num('ssCfgPreco'), despesas: num('ssCfgDespesas'),
+      diasCobertura: num('ssCfgCobertura') || 7 });
     return (dados.config.nome || 'operação') + ' · ' + money(dados.config.precoKg) + '/kg'
       + (dados.config.despesas ? ' · despesas ' + money(dados.config.despesas) : '');
+  }));
+
+  ssForm('ssPorcoesForm', () => ssMutar('Porcionamento padrão', dados => {
+    const porcoes = [];
+    for(let i = 0; i < 4; i++){
+      const nome = val('ssPorcaoNome' + i);
+      const principalG = val('ssPorcaoPrincipal' + i), acompG = val('ssPorcaoAcomp' + i);
+      if(!nome && principalG === '' && acompG === '') continue;
+      const p = { nome, principalG: principalG === '' ? 0 : Number(principalG),
+                  acompanhamentosG: acompG === '' ? 0 : Number(acompG) };
+      if(!Number.isFinite(p.principalG) || !Number.isFinite(p.acompanhamentosG)
+         || p.principalG < 0 || p.acompanhamentosG < 0 || p.principalG + p.acompanhamentosG <= 0)
+        throw Error('Porção ' + (i + 1) + ': informe gramas do principal e/ou dos '
+          + 'acompanhamentos, sem valor negativo e com total maior que zero — ou deixe a linha em branco.');
+      porcoes.push(p);
+    }
+    dados.config.porcoes = porcoes;
+    return porcoes.length
+      ? porcoes.map(p => (p.nome || 'porção') + ' ' + p.principalG + ' g + '
+          + p.acompanhamentosG + ' g').join(' · ')
+      : 'sem porção salva (copo volta a 300/400/500/700 g)';
   }));
 
   ssOn('ssProdEdit', 'change', e => {
@@ -2008,12 +2388,30 @@ function ssLigar(panel, d, sessao, calc){
   ssOn('ssAppLimpar', 'click', () => {
     ssApp = { custo: '', plataforma: '', outras: '', margem: '', ativo: false }; ssRender();
   });
+  ssOn('ssVenderBtn', 'click', () => {
+    ssVender = { custo: byId('ssVenderCusto').value ? num('ssVenderCusto') : '',
+                 preco: byId('ssVenderPreco').value ? num('ssVenderPreco') : '',
+                 taxas: val('ssVenderTaxas'), margem: val('ssVenderMargem'), ativo: true };
+    ssRender();
+  });
+  ssOn('ssVenderLimpar', 'click', () => {
+    ssVender = { custo: '', preco: '', taxas: '', margem: '', ativo: false }; ssRender();
+  });
+  ssOn('ssCopoBtn', 'click', () => {
+    ssCopoTela = { custom: val('ssCopoCustom'),
+                   embalagem: byId('ssCopoEmbalagem').value ? num('ssCopoEmbalagem') : '',
+                   taxas: val('ssCopoTaxas'), margem: val('ssCopoMargem'),
+                   perdas: byId('ssCopoPerdas').checked };
+    ssRender();
+  });
+  ssOn('ssCopoLimpar', 'click', () => {
+    ssCopoTela = { custom: '', embalagem: '', taxas: '', margem: '', perdas: false }; ssRender();
+  });
   ssOn('ssExportBtn', 'click', () => ssExportarCSV(d, sessao, calc));
+  ssOn('ssExportAMBtn', 'click', () => ssExportarPlanilhaAM(d, sessao, calc));
   ssOn('ssPrintA4', 'click', () => ssImprimir(d, sessao, calc, 'a4'));
   ssOn('ssPrint80', 'click', () => ssImprimir(d, sessao, calc, 'receipt'));
 }
-
-
 try{render()}catch{app.textContent='Abra este arquivo em um navegador que permita salvar dados locais.'}
 
 /* ===== Sincronização KFood × 2kStore (dez/2026) =====
