@@ -124,7 +124,7 @@ body.kzinho-min .bot.kz-pulso{animation:kzPulsoKF .9s ease 2!important}
 <section><h2>Importar XML de NF-e</h2><label>Selecione o XML da nota<input type="file" accept=".xml,text/xml,application/xml" id="xmlFile"></label><div id="invoice" aria-live="polite"></div></section>
 <section id="report"><h2>Painel do período</h2><label>Período<select id="periodFilter" onchange="makeDashboard()"><option value="15">Últimos 15 dias</option><option value="30">Últimos 30 dias</option><option value="month">Mês atual</option></select></label><label>Produto do relatório de venda por peso<select id="weightReportPick" onchange="byId('weightProduct').value=this.value;byId('weightProduct').dispatchEvent(new Event('change'))"></select></label><div id="periodData"></div><h2>Estoque atual</h2><label>Exibir<select id="scope"><option>Geral</option><option>Industrializados</option><option>Insumos</option></select></label><label>Formato<select id="paper"><option value="a4">A4 / PDF</option><option value="receipt">Térmica 80 mm</option><option value="label">Etiqueta 40 × 60 mm (um indicador por página)</option></select></label><label>Tema do relatório<select id="relTema"></select></label><label>Modelo<select id="relModelo"><option value="classico">Clássico</option><option value="tabela">Tabela</option><option value="compacto">Compacto</option></select></label><button onclick="printReport()">Imprimir / salvar PDF</button> <button onclick="exportImages(false)">Gerar PNG</button> <button onclick="exportImages(true)">Compartilhar imagens</button><div id="imageLinks"></div><div id="tables"></div></section>
 <section><h2>Operadores de produção</h2><form id="workerForm"><label>Nome do operador<input id="workerName" required maxlength="50"></label><button>Cadastrar operador</button></form><p id="workersList"></p></section>
-<section><h2>Etiquetas de produção</h2><form id="labelForm"><label>Lote<select id="lotPick" required></select></label><label>Identificar<select id="kind"><option value="pack">Pacote</option><option value="loose">Sobra avulsa</option><option value="whole">Lote inteiro</option></select></label><label>Cópias<input type="number" id="copies" value="1" min="1" max="500" required></label><button>Imprimir 40 × 60 mm</button></form></section>
+<section><h2>Etiquetas — fabricação, entradas e produções</h2><form id="labelForm"><label>Lote<select id="lotPick" required></select></label><label>Identificar<select id="kind"><option value="pack">Pacote</option><option value="loose">Sobra avulsa</option><option value="whole">Lote inteiro</option></select></label><label>Tamanho da etiqueta adesiva<select class="et-tamanho"><option value="50x30">50 × 30 mm</option><option value="60x40" selected>60 × 40 mm</option><option value="100x50">100 × 50 mm</option><option value="40x60">40 × 60 mm (a de sempre)</option></select></label><label>Cópias<input type="number" id="copies" value="1" min="1" max="500" required></label><button>Imprimir etiqueta adesiva</button> <button type="button" onclick="etImprimirLoteForm('80mm')">Imprimir 80 mm</button></form><div id="etListas"></div></section>
 <section><h2>Impressão da produção</h2><form id="ordemForm"><label>Lote<select id="ordemPick" required></select></label><label>Setor<select id="ordemSetor"><option>Cozinha</option><option>Bar</option><option>Chapa</option><option>Frios</option><option>Produção</option><option>Outro</option></select></label><label>Formato<select id="ordemPaper"><option value="a4">A4 / PDF</option><option value="receipt">Térmica 80 mm</option></select></label><button>Imprimir ordem de produção</button></form><p><button type="button" id="roteiroBtn">Imprimir roteiro de produção do dia</button></p><h2>Simular produção</h2><form id="simForm"><label>Receita<select id="simRecipe" required></select></label><label>Quantidade de receitas<input type="number" id="simQty" value="1" min="1" step="1" required></label><button>Simular</button></form><div id="simResult" aria-live="polite"></div></section>
 <section><h2>Alertas de preparo</h2><form id="watchForm"><label>Insumo<select id="watchItem" onchange="loadWatch()"></select></label><label>Estoque mínimo<input id="minQty" type="number" min="0" step="0.001" required></label><label>Antecedência (dias)<input id="daysLead" type="number" min="0" required></label><button>Salvar alerta</button></form><button type="button" onclick="enableWarnings()">Ativar notificações neste aparelho</button><span id="notifyState"></span><p id="watchStatus"></p></section><section><h2>Produções finalizadas</h2><label>Produção<select id="finishedPick"></select></label><label>Itens do XML<select id="exportGroup"><option value="outputs">Produtos obtidos (entrada no destino)</option><option value="inputs">Insumos consumidos</option></select></label><button onclick="exportFinished('xml')">Baixar XML não fiscal</button> <button onclick="exportFinished('xlsx')">Baixar Excel</button><label>Papel<select id="finishPaper"><option value="a4">A4 / PDF</option><option value="receipt">80 mm</option></select></label><button onclick="exportFinished('print')">Imprimir produção</button></section><section id="acaiPanel"><h2>Venda por peso</h2><label>Produto na frente de loja<select id="weightProduct" onchange="byId('acaiSend').reset();byId('acaiClose').reset();makeDashboard()"></select></label><details><summary>Cadastrar produto por peso</summary><form id="weightCreate"><label>Produto ou sabor<input id="weightName" maxlength="80" required placeholder="Ex.: Gelato de pistache"></label><button>Cadastrar</button></form></details><p>Registre a compra em kg. Envie o peso à frente de loja e, ao fechar o turno, pese o saldo sem o recipiente. Informe perdas, degustações e outras saídas para apurar a venda estimada.</p><button onclick="focusStep('entrada','compras');byId('ei').value=num('weightProduct');syncEntry('ei')">Registrar compra do produto</button><form id="acaiSend"><label>Peso enviado (kg)<input id="sendKG" type="number" min=".001" step=".001" required></label><button>Enviar à frente</button></form><form id="acaiClose"><label>Peso final na frente (kg)<input id="endKG" type="number" min="0" step=".001" required></label><label>Perdas e outras saídas (kg)<input id="lossKG" type="number" min="0" step=".001" required value="0"></label><button>Fechar pesagem</button></form><p>Período selecionado em Relatórios</p><div class="metrics" id="acaiBalances"></div><details><summary>Movimentos do período</summary><ul id="acaiHistory"></ul></details></section><section id="rh"><h2>Equipe e ponto</h2><button id="clockOpen">Abrir relógio de ponto</button>
 <div id="personnel"><h3>Funcionários</h3><form id="empForm"><label>Nome<input id="empName" required maxlength="80"></label><label>Função<input id="empRole" required maxlength="80"></label><label>Quatro primeiros dígitos do CPF<input id="empPin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required></label><button>Cadastrar</button></form><p id="empList"></p>
@@ -182,7 +182,7 @@ function makeDashboard(){
 
 function lotView(l){return esc(l.source)+' → '+esc(l.target)+' · '+fmt(l.input)+' g → '+fmt(l.output)+' g · rendimento '+fmt(l.yieldPct)+'% · '+money(l.perKg)+'/kg'}
 function render(){snapshot=localStorage.getItem(key);state=ensureCuts(snapshot?JSON.parse(snapshot):structuredClone(initial));let {items,recipes,log}=state;
-app.innerHTML='<section><h2>Estoque da cozinha</h2><ul>'+items.map(x=>'<li>'+esc(x.name)+' · <b>'+fmt(x.qty)+' '+x.unit+'</b></li>').concat(recipes.map(x=>'<li>'+esc(x.name)+' · <b>'+fmt(x.qty)+' un prontas</b></li>')).join('')+'</ul></section>'+ '<section id="cadastrar-insumo"><h2>Cadastrar insumo</h2><p>Cadastre uma vez e escolha como você compra: quilo, gramas, litro, ml, unidade ou pacote. Se vier em pacote, informe quanto vem dentro (ex.: 5000 g) — a entrada passa a aceitar pacotes e converte sozinha.</p>'+form('insumo',field('Nome do insumo','iname')+'<label>Como você compra<select id="unit"><option value="kg">Quilo (kg)</option><option value="g">Gramas (g)</option><option value="L">Litro</option><option value="ml">ml</option><option value="un">Unidade</option><option value="pacote">Pacote</option></select></label>'+field('Conteúdo do pacote (se tiver)','packQty','type="text" inputmode="numeric" autocomplete="off" data-br="1" placeholder="Ex.: 5000"')+'<label>Unidade do conteúdo<select id="packUnit"><option>g</option><option>ml</option><option>un</option></select></label>','Cadastrar insumo')+'<h3>Insumos cadastrados</h3><ul>'+items.map(x=>'<li><b>'+esc(x.name)+'</b> · estoque em '+x.unit+(x.packSize?' · pacote de '+fmt(x.packSize)+' '+x.unit:'')+'</li>').join('')+'</ul></section>'+'<section><h2>Entrada de insumos</h2>'+form('entrada',select('Insumo','ei',items)+field('Quantidade comprada','eq','type="text" inputmode="numeric" autocomplete="off" data-br="1" required')+'<label>Medida<select id="entryMeasure"></select></label><label><span id="entryPriceLabel">Preço do kg (R$)</span><input id="eprice" type="text" inputmode="numeric" autocomplete="off" data-br="1"></label>'+field('Valor total da entrada (R$)','paid','type="text" inputmode="numeric" autocomplete="off" data-br="1" required')+'<small id="entryCalc" aria-live="polite"></small>','Registrar entrada')+'</section><section><h2>Preparar e porcionar</h2><p>Pese a matéria-prima que vai para a panela. Depois do preparo, pese o alimento pronto sem o recipiente. Confira a prévia antes de concluir.</p>'+form('lote',select('Insumo bruto','raw',items)+'<label>Medida dos pesos<select id="lotMeasure"><option value="1000">kg</option><option value="1">g</option></select></label>'+field('Peso enviado','wi',pos)+select('Insumo pronto','ready',items)+field('Peso após preparo','wo',pos)+field('Gramas por pacote (opcional)','portion','type="number" min="0.001" step="0.001" value="90"')+operatorFields()+'<p id="forecast"></p>','Concluir lote')+'</section><section id="preparo"><h2>Cadastrar preparo</h2><p>Cadastre o preparo uma vez: nome, quanto rende e quanto vai de cada insumo. Deixe em branco o que não entra. Depois é só produzir aqui embaixo, que o estoque baixa sozinho.</p>'+form('receita',field('Nome do preparo','rname')+field('Rendimento em unidades','rend',whole)+items.map((x,i)=>field(esc(x.name)+' ('+x.unit+')','p'+i,'type="number" min="0" step=".001"')).join('')+'<p id="preparoCusto" aria-live="polite"></p>','Salvar preparo')+'<h3>Preparos cadastrados</h3><ul>'+(recipes.map(r=>'<li><b>'+esc(r.name)+'</b> · rende '+fmt(r.yield)+' un · '+r.parts.map((q,i)=>q&&items[i]?fmt(q)+' '+items[i].unit+' de '+esc(items[i].name):null).filter(Boolean).join(', ')+' · custo '+money(dishCost(r,items))+' ('+money(dishCost(r,items)/r.yield)+'/un)</li>').join('')||'<li>Nenhum preparo ainda.</li>')+'</ul></section><section><h2>Produzir preparo</h2>'+form('producao',select('Preparo','pr',recipes)+field('Quantas vezes o preparo','pq',whole+' value="1"')+'<p id="preview"></p>','Confirmar produção')+'</section><section><h2>Saída de produtos prontos</h2>'+form('saida',select('Produto','sr',recipes)+field('Unidades','sq',whole)+'<label>Motivo<select id="why"><option>Venda</option><option>Perda</option></select></label>','Registrar saída')+'</section><section><h2>Comparativo de lotes</h2><ul>'+state.lotes.slice().reverse().map(l=>'<li>'+new Date(l.date).toLocaleDateString('pt-BR')+' · '+lotView(l)+'</li>').join('')+'</ul><button type="button" onclick="exportData()">Exportar dados (JSON)</button></section><section><h2>Histórico</h2><ul>'+log.slice().reverse().map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>'+(log.length?'':'Nenhum movimento registrado.')+'</section>';syncEntry();preview();showReport();makeDashboard();showVendors();extraPanels();guideView();hrRefresh();paintShell()}
+app.innerHTML='<section><h2>Estoque da cozinha</h2><ul>'+items.map(x=>'<li>'+esc(x.name)+' · <b>'+fmt(x.qty)+' '+x.unit+'</b></li>').concat(recipes.map(x=>'<li>'+esc(x.name)+' · <b>'+fmt(x.qty)+' un prontas</b></li>')).join('')+'</ul></section>'+ '<section id="cadastrar-insumo"><h2>Cadastrar insumo</h2><p>Cadastre uma vez e escolha como você compra: quilo, gramas, litro, ml, unidade ou pacote. Se vier em pacote, informe quanto vem dentro (ex.: 5000 g) — a entrada passa a aceitar pacotes e converte sozinha.</p>'+form('insumo',field('Nome do insumo','iname')+'<label>Como você compra<select id="unit"><option value="kg">Quilo (kg)</option><option value="g">Gramas (g)</option><option value="L">Litro</option><option value="ml">ml</option><option value="un">Unidade</option><option value="pacote">Pacote</option></select></label>'+field('Conteúdo do pacote (se tiver)','packQty','type="text" inputmode="numeric" autocomplete="off" data-br="1" placeholder="Ex.: 5000"')+'<label>Unidade do conteúdo<select id="packUnit"><option>g</option><option>ml</option><option>un</option></select></label>','Cadastrar insumo')+'<h3>Insumos cadastrados</h3><ul>'+items.map(x=>'<li><b>'+esc(x.name)+'</b> · estoque em '+x.unit+(x.packSize?' · pacote de '+fmt(x.packSize)+' '+x.unit:'')+'</li>').join('')+'</ul></section>'+'<section><h2>Entrada de insumos</h2>'+form('entrada',select('Insumo','ei',items)+field('Quantidade comprada','eq','type="text" inputmode="numeric" autocomplete="off" data-br="1" required')+'<label>Medida<select id="entryMeasure"></select></label><label><span id="entryPriceLabel">Preço do kg (R$)</span><input id="eprice" type="text" inputmode="numeric" autocomplete="off" data-br="1"></label>'+field('Valor total da entrada (R$)','paid','type="text" inputmode="numeric" autocomplete="off" data-br="1" required')+'<small id="entryCalc" aria-live="polite"></small>','Registrar entrada')+'</section><section><h2>Preparar e porcionar</h2><p>Pese a matéria-prima que vai para a panela. Depois do preparo, pese o alimento pronto sem o recipiente. Confira a prévia antes de concluir.</p>'+form('lote',select('Insumo bruto','raw',items)+'<label>Medida dos pesos<select id="lotMeasure"><option value="1000">kg</option><option value="1">g</option></select></label>'+field('Peso enviado','wi',pos)+select('Insumo pronto','ready',items)+field('Peso após preparo','wo',pos)+field('Gramas por pacote (opcional)','portion','type="number" min="0.001" step="0.001" value="90"')+operatorFields()+'<p id="forecast"></p>','Concluir lote')+'</section><section id="preparo"><h2>Cadastrar preparo</h2><p>Cadastre o preparo uma vez: nome, quanto rende e quanto vai de cada insumo. Deixe em branco o que não entra. Depois é só produzir aqui embaixo, que o estoque baixa sozinho.</p>'+form('receita',field('Nome do preparo','rname')+field('Rendimento em unidades','rend',whole)+items.map((x,i)=>field(esc(x.name)+' ('+x.unit+')','p'+i,'type="number" min="0" step=".001"')).join('')+'<p id="preparoCusto" aria-live="polite"></p>','Salvar preparo')+'<h3>Preparos cadastrados</h3><ul>'+(recipes.map(r=>'<li><b>'+esc(r.name)+'</b> · rende '+fmt(r.yield)+' un · '+r.parts.map((q,i)=>q&&items[i]?fmt(q)+' '+items[i].unit+' de '+esc(items[i].name):null).filter(Boolean).join(', ')+' · custo '+money(dishCost(r,items))+' ('+money(dishCost(r,items)/r.yield)+'/un)</li>').join('')||'<li>Nenhum preparo ainda.</li>')+'</ul></section><section><h2>Produzir preparo</h2>'+form('producao',select('Preparo','pr',recipes)+field('Quantas vezes o preparo','pq',whole+' value="1"')+'<p id="preview"></p>','Confirmar produção')+'</section><section><h2>Saída de produtos prontos</h2>'+form('saida',select('Produto','sr',recipes)+field('Unidades','sq',whole)+'<label>Motivo<select id="why"><option>Venda</option><option>Perda</option></select></label>','Registrar saída')+'</section><section><h2>Comparativo de lotes</h2><ul>'+state.lotes.slice().reverse().map((l,j)=>'<li>'+new Date(l.date).toLocaleDateString('pt-BR')+' · '+lotView(l)+' '+etBotoes('lt|'+(state.lotes.length-1-j)+'|whole')+'</li>').join('')+'</ul><button type="button" onclick="exportData()">Exportar dados (JSON)</button></section><section><h2>Histórico</h2><ul>'+log.slice().reverse().map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>'+(log.length?'':'Nenhum movimento registrado.')+'</section>';syncEntry();preview();showReport();makeDashboard();showVendors();extraPanels();guideView();hrRefresh();paintShell()}
 function preview(){let r=state.recipes[num('pr')],n=num('pq');if(!r){document.querySelector('#preview').textContent='Cadastre um preparo aqui em cima primeiro.';return}document.querySelector('#preview').textContent='Consumo previsto • '+r.parts.map((p,i)=>p?fmt(p*n)+' '+state.items[i].unit+' de '+state.items[i].name:null).filter(Boolean).join(', ')+' → '+fmt(n*r.yield)+' un prontas · Custo da receita: '+money(dishCost(r,state.items))+' · Custo por porção: '+money(dishCost(r,state.items)/r.yield)}
 function maskBR(el,dec){let d=el.value.replace(/\D/g,'').replace(/^0+(?=\d)/,'');if(!d){el.value='';return}if(dec){d=d.padStart(dec+1,'0');el.value=Number(d.slice(0,-dec)).toLocaleString('pt-BR')+','+d.slice(-dec)}else el.value=Number(d).toLocaleString('pt-BR')}
 function setBR(el,v,dec){el.value=v==null||!isFinite(v)?'':v.toLocaleString('pt-BR',{minimumFractionDigits:dec,maximumFractionDigits:dec})}
@@ -450,7 +450,7 @@ function extraPanels(){
  byId('workersList').textContent=(state.workers||[]).join(' · ');
  byId('lotPick').innerHTML=state.lotes.map((l,i)=>l.worker?'<option value="'+i+'">'+esc(l.target)+' · '+esc(l.batch)+'</option>':'').reverse().join('');
  byId('watchItem').innerHTML=state.items.map((x,i)=>'<option value="'+i+'">'+esc(x.name)+' ('+esc(x.unit)+')</option>').join('');
- loadWatch();alertsView();
+ loadWatch();alertsView();etRender();
 }
 function loadWatch(){const w=state.watches?.[num('watchItem')]||{};byId('minQty').value=w.min??'';byId('daysLead').value=w.days??1}
 async function enableWarnings(){const msg=byId('notifyState');try{if(!window.Notification)throw Error('Este navegador oferece apenas o alerta no painel.');const permission=await Notification.requestPermission();msg.textContent=permission==='granted'?' Notificações ativadas.':' Alertas disponíveis no painel.';if(permission==='granted'){localStorage.setItem('kf-notify','1');localStorage.removeItem('kf-warned');alertsView()}}catch(err){msg.textContent=err.message}}
@@ -496,7 +496,7 @@ async function exportImages(share){
 
 byId('workerForm').onsubmit=e=>{e.preventDefault();try{const name=val('workerName');if(!name)return;const n=structuredClone(state);n.workers=[...new Set([...(n.workers||[]),name])];saveNext(n);e.target.reset()}catch(err){alert(err.message)}};
 byId('watchForm').onsubmit=e=>{e.preventDefault();try{const n=structuredClone(state);n.watches??={};n.watches[num('watchItem')]={min:num('minQty'),days:num('daysLead')};saveNext(n)}catch(err){alert(err.message)}};
-byId('labelForm').onsubmit=e=>{e.preventDefault();try{const l=state.lotes[num('lotPick')],lines=labelRows(l,val('kind'));printDocument(('<article><b>KFood</b><p>'+lines.map(esc).join('<br>')+'</p></article>').repeat(num('copies')),'label','KFood — '+l.batch)}catch(err){alert(err.message)}};
+byId('labelForm').onsubmit=e=>{e.preventDefault();etImprimirLoteForm('adesiva')};
 
 const realKey='kinfor-producao-v1',demoKey='kfood-demo-v1';
 const exampleCuts=[
@@ -543,7 +543,7 @@ function acaiReport(){const picker=byId('weightProduct'),previous=picker.value;p
  const records=a.events.filter(e=>new Date(e.date)>=start&&new Date(e.date)<=end),sum=(t,k)=>records.filter(e=>e.type===t).reduce((v,e)=>v+e[k],0),buys=(state.movements||[]).filter(m=>m.type==='Compra de insumo'&&m.name===item.name&&m.unit==='g'&&new Date(m.date)>=start&&new Date(m.date)<=end);
  const metrics=[['Comprado no período',fmt(buys.reduce((v,e)=>v+e.qty,0)/1000)+' kg · '+money(buys.reduce((v,e)=>v+e.value,0))],['Enviado à frente',fmt(sum('envio','qty')/1000)+' kg'],['Venda estimada por pesagem',fmt(sum('fecho','sold')/1000)+' kg'],['Perdas e outras saídas',fmt(sum('fecho','loss')/1000)+' kg'],['Saldo atual na retaguarda',fmt(item.qty/1000)+' kg'],['Saldo atual na frente',fmt(a.front/1000)+' kg']];
  const html=metrics.map(([k,v])=>'<div>'+k+'<br><b>'+v+'</b></div>').join('');byId('acaiBalances').innerHTML=html;const pd=byId('periodData');pd.insertAdjacentHTML('beforeend','<h3>Venda por peso · '+esc(item.name)+'</h3><div class="metrics">'+html+'</div>');
- byId('acaiHistory').innerHTML=records.slice().reverse().map(e=>'<li>'+new Date(e.date).toLocaleString('pt-BR')+' · '+(e.type==='envio'?'Envio '+fmt(e.qty/1000)+' kg':'Fechamento · pesado '+fmt(e.end/1000)+' kg · estimativa vendida '+fmt(e.sold/1000)+' kg · outras saídas '+fmt(e.loss/1000)+' kg')+' · usuário '+esc(e.user)+'</li>').join('');
+ byId('acaiHistory').innerHTML=records.slice().reverse().map(e=>'<li>'+new Date(e.date).toLocaleString('pt-BR')+' · '+(e.type==='envio'?'Envio '+fmt(e.qty/1000)+' kg':'Fechamento · pesado '+fmt(e.end/1000)+' kg · estimativa vendida '+fmt(e.sold/1000)+' kg · outras saídas '+fmt(e.loss/1000)+' kg')+' · usuário '+esc(e.user)+' '+etBotoes('fr|'+idx+'|'+a.events.indexOf(e))+'</li>').join('');
 }
 function acaiAction(e){e.preventDefault();try{const n=structuredClone(state),idx=num('weightProduct'),x=n.items[idx];n.weightFront??={};const a=n.weightFront[idx]??={front:0,value:0,events:[]},date=new Date().toISOString(),user=currentUser;
  if(e.target.id==='acaiSend'){const qty=num('sendKG')*1000;if(!(qty>0)||qty>x.qty)throw Error('Saldo insuficiente na retaguarda. Registre a compra ou confira o peso.');x.qty=+(x.qty-qty).toFixed(3);a.front+=qty;a.value+=qty*(x.avg||0);a.events.push({type:'envio',qty,date,user})}
@@ -1774,26 +1774,44 @@ function ssAgrupar(movimentos, chave, d){
 
 function ssRelatoriosHtml(d, sessao, calc, compras){
   const t = calc.totais, linhas = calc.porProduto.filter(ssMovido);
-  const pesagens = (arr, rotulo) => (arr || []).map(m => '<tr><td>' + rotulo + '</td><td><b>'
+  const pesagens = (arr, rotulo) => (sessao[arr] || []).map((m, i) => '<tr><td>' + rotulo + '</td><td><b>'
     + esc(ssNomeProduto(d, m.produtoId)) + '</b></td><td>' + ssKg(m.bruto) + '</td><td>' + ssKg(m.tara)
     + '</td><td><b>' + ssKg(m.liquido) + '</b></td><td>' + esc(m.recipiente || '—') + '</td>'
-    + '<td>' + ssQuandoBR(m.quando) + ' · usuário ' + esc(m.usuario || '—') + '</td></tr>');
+    + '<td style="white-space:normal">' + etValorTela(d, m.produtoId, m.liquido) + '</td>'
+    + '<td>' + ssQuandoBR(m.quando) + ' · usuário ' + esc(m.usuario || '—') + '</td>'
+    + '<td>' + etBotoes('ss|' + sessao.id + '|' + arr + '|' + i) + '</td></tr>');
   const rel = (titulo, corpo) => '<details><summary>' + esc(titulo) + '</summary>' + corpo + '</details>';
 
   return '<h3>Relatórios da sessão</h3>'
+    + '<p>' + etControleTamanho() + ' <small>Cada pesagem e movimento abaixo imprime a etiqueta '
+    + 'adesiva neste tamanho ou em papel convencional de 80 mm, com código de barras.</small></p>'
     + rel('Abertura e fechamento (pesagens)',
-        ssTabela(['Momento', 'Ingrediente', 'Bruto', 'Tara', 'Líquido', 'Recipiente', 'Quando · quem'],
-          pesagens(sessao.aberturas, 'Abertura').concat(pesagens(sessao.finais, 'Final')),
+        ssTabela(['Momento', 'Ingrediente', 'Bruto', 'Tara', 'Líquido', 'Recipiente', 'Valor (custo × venda)', 'Quando · quem', 'Etiqueta'],
+          pesagens('aberturas', 'Abertura').concat(pesagens('finais', 'Final')),
           'Nenhuma pesagem lançada.'))
     + rel('Reposições, devoluções e transferências',
-        ssTabela(['Movimento', 'Ingrediente', 'Peso', 'Lote / validade / observação', 'Quando · quem'],
-          (sessao.reposicoes || []).map(m => '<tr><td>Reposição</td><td><b>' + esc(ssNomeProduto(d, m.produtoId))
+        ssTabela(['Movimento', 'Ingrediente', 'Peso', 'Lote / validade / observação', 'Valor (custo × venda)', 'Quando · quem', 'Etiqueta'],
+          (sessao.reposicoes || []).map((m, i) => '<tr><td>Reposição</td><td><b>' + esc(ssNomeProduto(d, m.produtoId))
             + '</b></td><td>' + ssKg(m.kg) + '</td><td>' + esc([m.lote, m.validade ? 'val. ' + ssDataBR(m.validade) : ''].filter(Boolean).join(' · ') || '—')
-            + '</td><td>' + ssQuandoBR(m.quando) + ' · usuário ' + esc(m.usuario || '—') + '</td></tr>')
-          .concat((sessao.devolucoes || []).map(m => '<tr><td>' + esc(m.tipo || 'Devolução') + '</td><td><b>'
+            + '</td><td style="white-space:normal">' + etValorTela(d, m.produtoId, m.kg) + '</td><td>' + ssQuandoBR(m.quando) + ' · usuário ' + esc(m.usuario || '—') + '</td>'
+            + '<td>' + etBotoes('ss|' + sessao.id + '|reposicoes|' + i) + '</td></tr>')
+          .concat((sessao.devolucoes || []).map((m, i) => '<tr><td>' + esc(m.tipo || 'Devolução') + '</td><td><b>'
             + esc(ssNomeProduto(d, m.produtoId)) + '</b></td><td>' + ssKg(m.kg) + '</td><td>' + esc(m.obs || '—')
-            + '</td><td>' + ssQuandoBR(m.quando) + ' · usuário ' + esc(m.usuario || '—') + '</td></tr>')),
+            + '</td><td style="white-space:normal">' + etValorTela(d, m.produtoId, m.kg) + '</td><td>' + ssQuandoBR(m.quando) + ' · usuário ' + esc(m.usuario || '—') + '</td>'
+            + '<td>' + etBotoes('ss|' + sessao.id + '|devolucoes|' + i) + '</td></tr>')),
           'Nenhuma reposição ou devolução.'))
+    + rel('Perdas e saídas justificadas (registros e etiquetas)',
+        ssTabela(['Movimento', 'Ingrediente', 'Peso', 'Motivo / tipo / observação', 'Valor (custo × venda)', 'Quando · quem', 'Etiqueta'],
+          (sessao.perdas || []).map((m, i) => '<tr><td>Perda</td><td><b>' + esc(ssNomeProduto(d, m.produtoId))
+            + '</b></td><td>' + ssKg(m.kg) + '</td><td>' + esc([m.motivo, m.obs].filter(Boolean).join(' · ') || '—')
+            + '</td><td style="white-space:normal">' + etValorTela(d, m.produtoId, m.kg) + '</td><td>' + ssQuandoBR(m.quando) + ' · usuário ' + esc(m.usuario || '—') + '</td>'
+            + '<td>' + etBotoes('ss|' + sessao.id + '|perdas|' + i) + '</td></tr>')
+          .concat((sessao.justificadas || []).map((m, i) => '<tr><td>Saída justificada</td><td><b>'
+            + esc(ssNomeProduto(d, m.produtoId)) + '</b></td><td>' + ssKg(m.kg) + '</td><td>'
+            + esc([m.tipo, m.obs].filter(Boolean).join(' · ') || '—')
+            + '</td><td style="white-space:normal">' + etValorTela(d, m.produtoId, m.kg) + '</td><td>' + ssQuandoBR(m.quando) + ' · usuário ' + esc(m.usuario || '—') + '</td>'
+            + '<td>' + etBotoes('ss|' + sessao.id + '|justificadas|' + i) + '</td></tr>')),
+          'Nenhuma perda ou saída justificada.'))
     + rel('Consumo por ingrediente',
         ssTabela(['Ingrediente', 'Consumo', 'Vendido estimado', 'Perdas', 'Justificadas'],
           linhas.map(x => '<tr><td><b>' + esc(x.nome) + '</b></td><td>' + ssKg(x.consumo) + '</td><td>'
@@ -2090,18 +2108,19 @@ function ssRender(){
             + (r.descricao ? ' · ' + esc(r.descricao) : '') + ' · tara ' + ssKg(r.tara) + '</option>').join('')
         + '</select></label>'
         + ssCampoKg('Peso bruto na balança (kg)', 'ssPesBruto')
+        + '<p>' + balBotao('ssPesBruto') + ' <b class="bal-peso"></b></p><p class="bal-status" role="status"></p>'
         + '<button>Registrar pesagem</button>'
         + '<small>Várias cubas do mesmo produto? Lance uma pesagem por cuba — elas somam.</small></form></details>'
 
         + '<details><summary>Reposição, devolução e transferência</summary>'
         + '<form id="ssRepForm"><h4>Reposição (sai do estoque central)</h4>'
-        + ssSelectProduto(d, 'ssRepProduto') + ssCampoKg('Peso reposto (kg)', 'ssRepKg')
+        + ssSelectProduto(d, 'ssRepProduto') + ssCampoKg('Peso reposto (kg)', 'ssRepKg') + '<p>' + balBotao('ssRepKg') + '</p>'
         + '<label>Lote (opcional)<input id="ssRepLote" maxlength="40"></label>'
         + '<label>Validade do lote (opcional)<input id="ssRepValidade" type="date"></label>'
         + '<button>Registrar reposição</button>'
         + '<small>Baixa o estoque central na hora; sem saldo, o lançamento é recusado com o saldo na mensagem.</small></form>'
         + '<form id="ssDevForm"><h4>Devolução / transferência (sai da bancada sem vender)</h4>'
-        + ssSelectProduto(d, 'ssDevProduto') + ssCampoKg('Peso (kg)', 'ssDevKg')
+        + ssSelectProduto(d, 'ssDevProduto') + ssCampoKg('Peso (kg)', 'ssDevKg') + '<p>' + balBotao('ssDevKg') + '</p>'
         + '<label>Tipo<select id="ssDevTipo"><option>Devolução ao estoque central</option><option>Transferência</option></select></label>'
         + '<label>Observação<input id="ssDevObs" maxlength="120"></label>'
         + '<button>Registrar devolução / transferência</button>'
@@ -2109,12 +2128,12 @@ function ssRender(){
 
         + '<details><summary>Perdas e saídas justificadas</summary>'
         + '<form id="ssPerdaForm"><h4>Perda</h4>'
-        + ssSelectProduto(d, 'ssPerdaProduto') + ssCampoKg('Peso perdido (kg)', 'ssPerdaKg')
+        + ssSelectProduto(d, 'ssPerdaProduto') + ssCampoKg('Peso perdido (kg)', 'ssPerdaKg') + '<p>' + balBotao('ssPerdaKg') + '</p>'
         + '<label>Motivo<select id="ssPerdaMotivo">' + ssOpcoes(ssMOTIVOS_PERDA) + '</select></label>'
         + '<label>Observação<input id="ssPerdaObs" maxlength="120"></label>'
         + '<button>Registrar perda</button></form>'
         + '<form id="ssJustForm"><h4>Saída justificada</h4>'
-        + ssSelectProduto(d, 'ssJustProduto') + ssCampoKg('Peso (kg)', 'ssJustKg')
+        + ssSelectProduto(d, 'ssJustProduto') + ssCampoKg('Peso (kg)', 'ssJustKg') + '<p>' + balBotao('ssJustKg') + '</p>'
         + '<label>Tipo<select id="ssJustTipo">' + ssOpcoes(ssTIPOS_JUSTIFICADA) + '</select></label>'
         + '<label>Observação<input id="ssJustObs" maxlength="120"></label>'
         + '<button>Registrar saída justificada</button></form></details>'
@@ -2864,7 +2883,8 @@ function pxRender(){
     + '<button type="button" id="pxEmailBtn">Enviar por e-mail</button> '
     + '<button type="button" id="pxTelegramBtn">Enviar no Telegram</button> '
     + '<button type="button" id="pxShareBtn">Compartilhar / copiar resumo</button></p>'
-    + '<small>Estes botões abrem o WhatsApp, o e-mail ou o Telegram com o resumo já escrito — quem aperta enviar é você, de graça e sem cadastro. Envio <b>automático</b> de verdade (sozinho, em horário marcado, sem ninguém clicar) exige servidor ligado e API oficial; isso não está ligado nesta versão e não vamos fingir que está.</small>';
+    + '<small>Estes botões abrem o WhatsApp, o e-mail ou o Telegram com o resumo já escrito — quem aperta enviar é você, de graça e sem cadastro. Envio <b>automático</b> de verdade (sozinho, em horário marcado, sem ninguém clicar) exige servidor ligado e API oficial; isso não está ligado nesta versão e não vamos fingir que está.</small>'
+    + etRelatorioPrecosHtml();
 
   panel.innerHTML = html;
 
@@ -2913,6 +2933,911 @@ function pxRender(){
     }catch(err){ if(err.name !== 'AbortError') alert(texto); }
   };
 }
+
+/* ===== Etiquetas KFood — adesiva e 80 mm (2026-12-10) =====
+   Etiqueta bem visível para o que é pesado/registrado na ida (entrada de
+   insumo, abertura e reposição da bancada, envio à frente de loja, lote de
+   fabricação e produção de prato) e na volta (fechamento, devolução/
+   transferência, perda e saída justificada). Só LÊ os registros que já
+   existem: nenhum fluxo, cálculo ou dado muda. Campo que o registro não
+   guarda (lote/validade da entrada, tara da frente de loja antiga) fica
+   fora da etiqueta — nada é inventado, nem hora: registro só com data
+   imprime só a data, e pesagem antiga sem carimbo usa a data da sessão,
+   dita como data da sessão. Código de barras Code 39 de verdade, gerado
+   aqui mesmo em SVG (sem CDN, funciona offline), com o código legível
+   embaixo. Impressão em janela própria com CSS @page: adesiva no tamanho
+   escolhido (50×30, 60×40, 100×50 ou a 40×60 de sempre) e papel
+   convencional de 80 mm. */
+/*ET-INICIO*/
+const ET_TAMANHOS = {
+  '50x30':  { w: 50, h: 30, item: 7, dest: 9, linha: 4.2, tipo: 4.8, bc: 2.4, cod: 4.6 },
+  '60x40':  { w: 60, h: 40, item: 9.5, dest: 12, linha: 6.1, tipo: 6.6, bc: 4.2, cod: 6.1 },
+  '100x50': { w: 100, h: 50, item: 12, dest: 15, linha: 7.5, tipo: 8, bc: 6.5, cod: 7.5 },
+  '40x60':  { w: 40, h: 60, item: 9, dest: 11.5, linha: 6, tipo: 6.3, bc: 5, cod: 6 }
+};
+const ET_80 = { item: 15, dest: 19, linha: 8.6, tipo: 10, bc: 11, cod: 9 };
+
+/* Code 39: 9 elementos por caractere (barra/espaço alternados, começa e
+   termina em barra), 3 largos. w = largo, n = estreito. */
+const ET_CODE39 = {
+  '0':'nnnwwnwnn','1':'wnnwnnnnw','2':'nnwwnnnnw','3':'wnwwnnnnn','4':'nnnwwnnnw',
+  '5':'wnnwwnnnn','6':'nnwwwnnnn','7':'nnnwnnwnw','8':'wnnwnnwnn','9':'nnwwnnwnn',
+  'A':'wnnnnwnnw','B':'nnwnnwnnw','C':'wnwnnwnnn','D':'nnnnwwnnw','E':'wnnnwwnnn',
+  'F':'nnwnwwnnn','G':'nnnnnwwnw','H':'wnnnnwwnn','I':'nnwnnwwnn','J':'nnnnwwwnn',
+  'K':'wnnnnnnww','L':'nnwnnnnww','M':'wnwnnnnwn','N':'nnnnwnnww','O':'wnnnwnnwn',
+  'P':'nnwnwnnwn','Q':'nnnnnnwww','R':'wnnnnnwwn','S':'nnwnnnwwn','T':'nnnnwnwwn',
+  'U':'wwnnnnnnw','V':'nwwnnnnnw','W':'wwwnnnnnn','X':'nwnnwnnnw','Y':'wwnnwnnnn',
+  'Z':'nwwnwnnnn','-':'nwnnnnwnw','.':'wwnnnnwnn',' ':'nwwnnnwnn','$':'nwnwnwnnn',
+  '/':'nwnwnnnwn','+':'nwnnnwnwn','%':'nnnwnwnwn','*':'nwnnwnwnn'
+};
+function etCodigoLimpo(s){
+  const c = String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase().replace(/[^0-9A-Z .$\/+%-]/g, '-').trim();
+  return (c || 'KFOOD').slice(0, 20);
+}
+/* Barras do Code 39 em módulos: estreito 1, largo 2, 1 módulo entre
+   caracteres e zona de silêncio de 10 módulos de cada lado. */
+function etBarras39(codigo){
+  const texto = '*' + etCodigoLimpo(codigo) + '*', barras = [];
+  let x = 10;
+  for(const ch of texto){
+    const padrao = ET_CODE39[ch] || ET_CODE39['-'];
+    for(let i = 0; i < 9; i++){
+      const largura = padrao[i] === 'w' ? 2 : 1;
+      if(i % 2 === 0) barras.push([x, largura]);
+      x += largura;
+    }
+    x += 1;
+  }
+  return { barras, modulos: x - 1 + 10 };
+}
+function etSvg39(codigo){
+  const { barras, modulos } = etBarras39(codigo);
+  return '<svg viewBox="0 0 ' + modulos + ' 100" preserveAspectRatio="none" role="img" aria-label="Código de barras '
+    + esc(etCodigoLimpo(codigo)) + '">'
+    + barras.map(([x, w]) => '<rect x="' + x + '" y="0" width="' + w + '" height="100" fill="#000"/>').join('')
+    + '</svg>';
+}
+
+/* ---------------- formatação sem inventar campo ---------------- */
+function etNum(n, dec){
+  return Number(n || 0).toLocaleString('pt-BR',
+    { minimumFractionDigits: dec, maximumFractionDigits: dec });
+}
+function etKg(n){ return etNum(n, 3) + ' kg'; }
+function etQtd(q, unit){
+  q = Number(q || 0);
+  if(unit === 'g') return Math.abs(q) >= 1000 ? etKg(q / 1000) : fmt(q) + ' g';
+  if(unit === 'ml') return Math.abs(q) >= 1000 ? etNum(q / 1000, 3) + ' L' : fmt(q) + ' ml';
+  return fmt(q) + ' ' + (unit || 'un');
+}
+/* Data/hora do registro: ISO com hora imprime data e hora; só data
+   (AAAA-MM-DD) imprime só a data. Sem registro, devolve ''. */
+function etQuando(iso){
+  if(!iso) return '';
+  const soData = String(iso).length === 10;
+  const d = new Date(soData ? iso + 'T12:00:00' : iso);
+  if(isNaN(d)) return '';
+  return soData ? d.toLocaleDateString('pt-BR')
+    : d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+}
+function etDataCodigo(iso){
+  if(!iso) return '000000';
+  const d = new Date(String(iso).length === 10 ? iso + 'T12:00:00' : iso);
+  if(isNaN(d)) return '000000';
+  const p = n => String(n).padStart(2, '0');
+  return p(d.getFullYear() % 100) + p(d.getMonth() + 1) + p(d.getDate());
+}
+function etJuntar(partes){ return partes.filter(Boolean).join(' · '); }
+/* Preço do que é pesado, sempre rotulado: CUSTO (o que a casa pagou) nunca
+   se mistura com VENDA (o que o cliente paga). Sem preço cadastrado, a
+   linha simplesmente não sai — preço não se inventa. */
+function etReais(n, dec){
+  return 'R$ ' + Number(n || 0).toLocaleString('pt-BR',
+    { minimumFractionDigits: dec == null ? 2 : dec, maximumFractionDigits: dec == null ? 2 : dec });
+}
+function etPrecoKgLinha(rotulo, precoKg, kg){
+  if(!(precoKg > 0) || !isFinite(kg)) return '';
+  return rotulo + ' ' + etNum(precoKg, 2) + '/kg · ' + etNum(precoKg / 1000, 4) + '/g'
+    + ' · ' + fmt(Math.round(kg * 1000)) + 'g = ' + etReais(precoKg * kg).replace(' ', '');
+}
+function etPrecosBancada(d, p, kg){
+  return etLinhas([
+    p ? etPrecoKgLinha('Custo', Number(p.custoKg) || 0, kg) : '',
+    etPrecoKgLinha('Venda', Number((d.config || {}).precoKg) || 0, kg)
+  ]);
+}
+/* Mesmos valores em célula de tabela da tela (custo e venda separados). */
+function etValorTela(d, produtoId, kg){
+  const p = (d.products || []).find(x => x.id === produtoId) || null;
+  const linhas = etPrecosBancada(d, p, kg);
+  return linhas.length ? '<small>' + linhas.map(esc).join('<br>') + '</small>' : '—';
+}
+function etLinhas(lista){ return lista.filter(Boolean); }
+
+/* ---------------- etiqueta de cada registro existente ---------------- */
+const ET_SESSAO_TIPOS = {
+  aberturas: ['ABERTURA DA BANCADA', 'AB'], finais: ['FECHAMENTO DA BANCADA', 'FE'],
+  reposicoes: ['REPOSIÇÃO', 'RP'], devolucoes: ['DEVOLUÇÃO', 'DV'],
+  perdas: ['PERDA', 'PE'], justificadas: ['SAÍDA JUSTIFICADA', 'SJ']
+};
+function etDeSessao(d, sessao, arr, i){
+  const m = (sessao[arr] || [])[i];
+  if(!m) return null;
+  const p = (d.products || []).find(x => x.id === m.produtoId) || null;
+  const [tipoBase, sigla] = ET_SESSAO_TIPOS[arr] || ['BANCADA', 'BC'];
+  const pesagem = arr === 'aberturas' || arr === 'finais';
+  const quando = m.quando ? etQuando(m.quando)
+    : (sessao.data ? 'Data da sessão: ' + etQuando(sessao.data) : '');
+  const lugar = etJuntar([sessao.bancada, sessao.loja, sessao.turno]);
+  const quem = etJuntar([sessao.responsavel ? 'Resp. ' + sessao.responsavel : '',
+    m.usuario != null && m.usuario !== '' ? 'usuário ' + m.usuario : '']);
+  const linhas = etLinhas([
+    pesagem ? ((m.tara || m.recipiente)
+      ? 'Bruto ' + etKg(m.bruto) + ' · Tara ' + etKg(m.tara)
+        + (m.recipiente ? ' · ' + m.recipiente : '')
+      : 'Sem recipiente (peso já sem a cuba)') : '',
+    arr === 'reposicoes' ? etJuntar([m.lote ? 'Lote ' + m.lote : '',
+      m.validade ? 'Validade ' + etQuando(m.validade) : '']) : '',
+    arr === 'perdas' && m.motivo ? 'Motivo: ' + m.motivo : '',
+    arr === 'justificadas' && m.tipo ? 'Tipo: ' + m.tipo : '',
+    m.obs ? 'Obs.: ' + m.obs : '',
+    ...etPrecosBancada(d, p, pesagem ? m.liquido : m.kg),
+    etJuntar([quando, lugar]),
+    etJuntar([quem, p && p.codigo ? 'cód. ' + p.codigo : ''])
+  ]);
+  const posSessao = (d.sessoes || []).indexOf(sessao) + 1;
+  return {
+    item: p ? p.nome : '(produto removido)',
+    tipo: arr === 'devolucoes' && m.tipo ? String(m.tipo).toUpperCase() : tipoBase,
+    destaqueRotulo: pesagem ? 'Peso líquido' : 'Peso',
+    destaque: etKg(pesagem ? m.liquido : m.kg),
+    linhas,
+    codigo: sigla + etDataCodigo(m.quando || sessao.data)
+      + String(posSessao).padStart(2, '0') + String(i + 1).padStart(2, '0')
+  };
+}
+function etDeFrente(item, idx, e, i, vendaKg){
+  if(!item || !e) return null;
+  const envio = e.type === 'envio';
+  return {
+    item: item.name,
+    tipo: envio ? 'ENVIO À FRENTE DE LOJA' : 'FECHAMENTO — FRENTE DE LOJA',
+    destaqueRotulo: envio ? 'Peso enviado' : 'Peso final na frente',
+    destaque: etQtd(envio ? e.qty : e.end, 'g'),
+    linhas: etLinhas([
+      envio ? '' : 'Estava ' + etQtd(e.start, 'g') + ' · venda estimada ' + etQtd(e.sold, 'g'),
+      etJuntar([envio || !e.loss ? '' : 'Perdas ' + etQtd(e.loss, 'g'),
+        'sem recipiente (não guarda tara)']),
+      etPrecoKgLinha('Custo', (Number(item.avg) || 0) * 1000, (envio ? e.qty : e.end) / 1000),
+      etPrecoKgLinha('Venda', Number(vendaKg) || 0, (envio ? e.qty : e.end) / 1000),
+      etJuntar([etQuando(e.date), e.user != null && e.user !== '' ? 'usuário ' + e.user : ''])
+    ]),
+    codigo: (envio ? 'EV' : 'FF') + etDataCodigo(e.date)
+      + String(idx + 1).padStart(2, '0') + String(i + 1).padStart(2, '0')
+  };
+}
+function etDeMovimento(m, i){
+  if(!m) return null;
+  const industrializado = m.type === 'Compra de industrializado';
+  return {
+    item: m.name,
+    tipo: industrializado ? 'ENTRADA — INDUSTRIALIZADO' : 'ENTRADA DE INSUMO',
+    destaqueRotulo: 'Quantidade que entrou',
+    destaque: etQtd(m.qty, m.unit),
+    linhas: etLinhas([
+      (m.unit === 'g' || m.unit === 'ml') && Math.abs(m.qty) >= 1000
+        ? fmt(m.qty) + ' ' + m.unit + ' no estoque' : '',
+      m.unit === 'g' && m.qty > 0 && m.value > 0
+        ? etPrecoKgLinha('Custo da compra', m.value / (m.qty / 1000), m.qty / 1000)
+        : (m.value > 0 && m.qty > 0
+            ? 'Custo da compra ' + etReais(m.value / m.qty, 4) + '/' + m.unit + ' · total ' + etReais(m.value) : ''),
+      etQuando(m.date)
+    ]),
+    codigo: 'EN' + etDataCodigo(m.date) + String(i + 1).padStart(4, '0')
+  };
+}
+function etDeLote(l, i, kind){
+  if(!l) return null;
+  kind = kind || 'whole';
+  const q = kind === 'loose' ? l.left : kind === 'pack' ? l.size : l.output;
+  if(!(q > 0) || (kind === 'pack' && !l.count))
+    throw Error('O lote não tem essa apresentação.');
+  return {
+    item: l.target,
+    tipo: kind === 'pack' ? 'FABRICAÇÃO — PACOTE'
+      : kind === 'loose' ? 'FABRICAÇÃO — SOBRA AVULSA' : 'FABRICAÇÃO — LOTE',
+    destaqueRotulo: kind === 'pack' ? 'Peso do pacote' : kind === 'loose' ? 'Sobra avulsa' : 'Peso pronto',
+    destaque: etQtd(q, 'g'),
+    linhas: etLinhas([
+      etJuntar([l.batch ? 'Lote ' + l.batch : '', l.source ? 'de ' + l.source : '']),
+      etQtd(l.input, 'g') + ' → ' + etQtd(l.output, 'g')
+        + (l.yieldPct ? ' · rend. ' + fmt(l.yieldPct) + '%' : '')
+        + (l.size && l.count ? ' · ' + l.count + '×' + fmt(l.size) + 'g'
+            + (l.left ? ' + ' + fmt(l.left) + 'g' : '') : ''),
+      l.cost > 0 && l.input > 0 ? etPrecoKgLinha('Custo bruto', l.cost / (l.input / 1000), l.input / 1000) : '',
+      l.cost > 0 && l.output > 0
+        ? etPrecoKgLinha('Custo pronto', l.cost / (l.output / 1000), q / 1000) : '',
+      etJuntar([l.made ? 'Fab. ' + etQuando(l.made) : '',
+        l.expires ? 'Validade ' + etQuando(l.expires) : '']),
+      etJuntar([l.worker ? 'Operador ' + l.worker : (l.login ? 'Usuário ' + l.login : ''),
+        l.date ? 'reg. ' + etQuando(l.date) : ''])
+    ]),
+    codigo: l.batch || ('LT' + etDataCodigo(l.date) + String(i + 1).padStart(3, '0'))
+  };
+}
+function etDeProducao(doc, receita){
+  if(!doc) return null;
+  const saidas = doc.outputs || [];
+  return {
+    item: doc.title,
+    tipo: 'PRODUÇÃO',
+    destaqueRotulo: saidas.length === 1 ? 'Quantidade produzida' : 'Produção',
+    destaque: saidas.length === 1 ? etQtd(saidas[0].qty, saidas[0].unit) : String(doc.id || ''),
+    linhas: etLinhas([
+      doc.id ? 'Produção ' + doc.id : '',
+      ...saidas.map(x => x.name + ': ' + etQtd(x.qty, x.unit)),
+      (doc.inputs || []).length
+        ? 'Usou: ' + doc.inputs.map(x => x.name + ' ' + etQtd(x.qty, x.unit)).join(', ') : '',
+      (doc.inputs || []).reduce((a, x) => a + x.qty * x.price, 0) > 0
+        ? 'Custo dos insumos: ' + etReais(doc.inputs.reduce((a, x) => a + x.qty * x.price, 0))
+          + (saidas.length === 1 && saidas[0].qty > 0
+              ? ' · ' + etReais(doc.inputs.reduce((a, x) => a + x.qty * x.price, 0) / saidas[0].qty) + '/' + saidas[0].unit : '') : '',
+      receita && receita.salePrice > 0
+        ? 'Venda cadastrada: ' + etReais(receita.salePrice) + '/un'
+          + (saidas.length === 1 && saidas[0].unit === 'un'
+              ? ' · ' + fmt(saidas[0].qty) + ' un = ' + etReais(receita.salePrice * saidas[0].qty) : '') : '',
+      etJuntar([etQuando(doc.date), doc.operator ? String(doc.operator) : ''])
+    ]),
+    codigo: doc.id || 'PR' + etDataCodigo(doc.date)
+  };
+}
+function etResolver(ref){
+  const [fonte, a, b, c] = String(ref || '').split('|');
+  if(fonte === 'ss'){
+    const d = ssDados(), s = d.sessoes.find(x => x.id === a);
+    return s ? etDeSessao(d, s, b, Number(c)) : null;
+  }
+  if(fonte === 'fr'){
+    const idx = Number(a), f = (state.weightFront || {})[idx];
+    const d = ssDados(), ligado = state.items[idx]
+      && d.products.some(x => x.itemId === state.items[idx].id);
+    return f ? etDeFrente(state.items[idx], idx, (f.events || [])[Number(b)], Number(b),
+      ligado ? d.config.precoKg : 0) : null;
+  }
+  if(fonte === 'en') return etDeMovimento((state.movements || [])[Number(a)], Number(a));
+  if(fonte === 'lt') return etDeLote((state.lotes || [])[Number(a)], Number(a), b || 'whole');
+  if(fonte === 'pr'){
+    const doc = finishedDocs().find(x => String(x.id) === a);
+    return etDeProducao(doc, doc && (state.recipes || []).find(r => r.name === doc.title));
+  }
+  return null;
+}
+
+/* ---------------- desenho e impressão ---------------- */
+function etEtiquetaHtml(et, f){
+  const fonteItem = et.item.length > 30 ? f.item * 0.72 : et.item.length > 20 ? f.item * 0.85 : f.item;
+  return '<article class="et">'
+    + '<header><b>KFood</b><span>' + esc(et.tipo) + '</span></header>'
+    + '<h1 style="font-size:' + fonteItem.toFixed(1) + 'pt">' + esc(et.item) + '</h1>'
+    + '<p class="et-dest"><small>' + esc(et.destaqueRotulo) + '</small> ' + esc(et.destaque) + '</p>'
+    + '<div class="et-linhas">' + et.linhas.map(l => '<p>' + esc(l) + '</p>').join('') + '</div>'
+    + '<div class="et-bc">' + etSvg39(et.codigo)
+    + '<p>' + esc(etCodigoLimpo(et.codigo)) + ' <span>· © 2026 K’INFOR</span></p></div></article>';
+}
+function etDocumento(et, formato, tamanho, copias){
+  copias = Math.min(500, Math.max(1, Math.round(copias || 1)));
+  const adesiva = formato !== '80mm';
+  const t = ET_TAMANHOS[tamanho] || ET_TAMANHOS['60x40'];
+  const f = adesiva ? t : ET_80;
+  const pagina = adesiva
+    ? '@page{size:' + t.w + 'mm ' + t.h + 'mm;margin:0}'
+    : '@page{size:80mm auto;margin:0}';
+  const caixa = adesiva
+    ? 'width:' + t.w + 'mm;height:' + t.h + 'mm;padding:1.2mm 1.8mm;overflow:hidden;page-break-after:always'
+    : 'width:72mm;padding:3mm 2mm 4mm;border-bottom:1px dashed #000;page-break-inside:avoid';
+  return '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>KFood — etiqueta '
+    + esc(etCodigoLimpo(et.codigo)) + '</title><style>' + pagina
+    + '*{box-sizing:border-box;margin:0}body{font-family:Arial,Helvetica,sans-serif;color:#000;background:#fff'
+    + (adesiva ? '' : ';width:80mm') + '}'
+    + '.et{' + caixa + ';display:flex;flex-direction:column}'
+    + '.et:last-child{page-break-after:auto}'
+    + '.et header{display:flex;justify-content:space-between;align-items:center;gap:2mm;'
+    + 'border-bottom:2px solid #000;padding-bottom:.6mm;font-size:' + f.tipo + 'pt}'
+    + '.et header b{letter-spacing:.5px}'
+    + '.et header span{background:#000;color:#fff;font-weight:700;padding:.6mm 1.6mm;text-align:right}'
+    + '.et h1{line-height:1.05;margin-top:.8mm;overflow-wrap:break-word}'
+    + '.et-dest{font-size:' + f.dest + 'pt;font-weight:800;line-height:1.1;margin-top:.5mm}'
+    + '.et-dest small{font-size:' + f.linha + 'pt;font-weight:700;text-transform:uppercase;letter-spacing:.4px}'
+    + '.et-linhas{margin-top:.7mm;font-size:' + f.linha + 'pt;line-height:1.15}'
+    + '.et-linhas p{overflow-wrap:break-word}'
+    + '.et-bc{margin-top:auto;padding-top:.7mm;text-align:center}'
+    + '.et-bc svg{display:block;width:100%;height:' + f.bc + 'mm}'
+    + '.et-bc p{font-family:"Courier New",monospace;font-weight:700;font-size:' + f.cod + 'pt;letter-spacing:1px}.et-bc p span{letter-spacing:0;font-family:Arial,Helvetica,sans-serif;font-weight:400}'
+    + '.et footer{text-align:center;font-size:' + Math.max(6, f.linha - 1.5) + 'pt;margin-top:.6mm}'
+    + '</style></head><body>' + etEtiquetaHtml(et, f).repeat(copias) + '</body></html>';
+}
+function etTamanhoAtual(){
+  try{
+    const t = localStorage.getItem('kf-et-tamanho');
+    return ET_TAMANHOS[t] ? t : '60x40';
+  }catch(e){ return '60x40'; }
+}
+function etImprimir(et, formato, copias, automatico){
+  if(!et){ alert('Este registro não está mais aqui — atualize a tela e tente de novo.'); return; }
+  const html = etDocumento(et, formato, etTamanhoAtual(), copias);
+  const janela = automatico ? null : window.open('', '_blank', 'width=520,height=640');
+  if(janela){
+    janela.document.open(); janela.document.write(html); janela.document.close();
+    setTimeout(() => { try{ janela.focus(); janela.print(); }catch(e){} }, 250);
+    return;
+  }
+  /* Janela bloqueada pelo navegador: imprime por quadro escondido, como
+     os relatórios de sempre. */
+  let fr = byId('printFrame'); if(fr) fr.remove();
+  fr = document.createElement('iframe'); fr.id = 'printFrame';
+  fr.style = 'position:fixed;left:-9999px;width:800px;height:800px';
+  document.body.append(fr);
+  fr.contentDocument.open(); fr.contentDocument.write(html); fr.contentDocument.close();
+  setTimeout(() => { fr.contentWindow.focus(); fr.contentWindow.print(); }, 250);
+}
+function etImprimirLoteForm(formato){
+  try{
+    const i = num('lotPick'), l = state.lotes[i];
+    if(!l) throw Error('Conclua um lote de fabricação primeiro.');
+    etImprimir(etDeLote(l, i, val('kind')), formato, num('copies'));
+  }catch(err){ alert(err.message); }
+}
+
+/* ---------------- botões nos registros ---------------- */
+function etBotoes(ref){
+  return '<span class="et-botoes"><button type="button" data-et-ref="' + esc(ref)
+    + '" data-et-formato="adesiva">Etiqueta adesiva</button> '
+    + '<button type="button" data-et-ref="' + esc(ref)
+    + '" data-et-formato="80mm">80 mm</button></span>';
+}
+function etControleTamanho(){
+  const atual = etTamanhoAtual();
+  const rotulos = { '50x30': '50 × 30 mm', '60x40': '60 × 40 mm',
+    '100x50': '100 × 50 mm', '40x60': '40 × 60 mm (a de sempre)' };
+  return '<label>Tamanho da etiqueta adesiva<select class="et-tamanho">'
+    + Object.keys(ET_TAMANHOS).map(t => '<option value="' + t + '"'
+        + (t === atual ? ' selected' : '') + '>' + rotulos[t] + '</option>').join('')
+    + '</select></label>';
+}
+function etRender(){
+  const caixa = byId('etListas');
+  if(!caixa || typeof state === 'undefined' || !state) return;
+  document.querySelectorAll('.et-tamanho').forEach(s => { s.value = etTamanhoAtual(); });
+  const entradas = (state.movements || [])
+    .map((m, i) => [m, i]).filter(([m]) => /^Compra de /.test(m.type || ''));
+  const pratos = state.dishDocs || [];
+  caixa.innerHTML =
+    '<p><small>Adesiva no tamanho escolhido acima ou papel convencional de 80 mm, com código de '
+    + 'barras. As pesagens da bancada (abertura, reposição, fechamento, devolução, perda e saída '
+    + 'justificada) e os movimentos da frente de loja ganham os mesmos botões nos relatórios da '
+    + 'sessão e nos movimentos do período. A entrada de insumo não guarda lote, validade nem '
+    + 'fornecedor, então a etiqueta dela leva item, quantidade e data/hora do registro.</small></p>'
+    + '<details><summary>Etiquetas das entradas registradas (' + entradas.length + ')</summary>'
+    + (entradas.length
+        ? '<ul>' + entradas.slice(-30).reverse().map(([m, i]) => '<li><b>' + esc(m.name) + '</b> · '
+            + esc(etQtd(m.qty, m.unit)) + ' · ' + esc(etQuando(m.date)) + ' ' + etBotoes('en|' + i) + '</li>').join('')
+          + '</ul>' + (entradas.length > 30 ? '<small>Mostrando as 30 entradas mais recentes.</small>' : '')
+        : '<p>Nenhuma entrada registrada ainda.</p>')
+    + '</details>'
+    + '<details><summary>Etiquetas das produções de prato (' + pratos.length + ')</summary>'
+    + (pratos.length
+        ? '<ul>' + pratos.slice(-20).reverse().map(doc => '<li><b>' + esc(doc.title) + '</b> · '
+            + esc(doc.id) + ' · ' + esc(etQuando(doc.date)) + ' ' + etBotoes('pr|' + doc.id) + '</li>').join('')
+          + '</ul>' + (pratos.length > 20 ? '<small>Mostrando as 20 produções mais recentes.</small>' : '')
+        : '<p>Nenhuma produção de prato registrada ainda.</p>')
+    + '</details>';
+  etqRender(); balInjetarFrente(); balStatus(); balMostrarPeso();
+}
+if(typeof document !== 'undefined'){
+  const estilo = document.createElement('style');
+  estilo.textContent = '.et-botoes{white-space:nowrap}.et-botoes button{padding:2px 8px;font-size:.85em;margin:1px 0}';
+  document.head.appendChild(estilo);
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-et-ref]');
+    if(!b) return;
+    try{ etImprimir(etResolver(b.dataset.etRef), b.dataset.etFormato, 1); }
+    catch(err){ alert(err.message); }
+  });
+  document.addEventListener('change', e => {
+    if(!e.target.classList || !e.target.classList.contains('et-tamanho')) return;
+    try{ localStorage.setItem('kf-et-tamanho', e.target.value); }catch(err){}
+    document.querySelectorAll('.et-tamanho').forEach(s => { s.value = e.target.value; });
+  });
+}
+
+/* ---------------- pesar e etiquetar (bancada, freezer, volta) ----------------
+   Estação simples para quem está com a cuba na mão: escolhe o produto (ou
+   procura pelo código), diz para onde vai, o peso vem da balança se ela
+   estiver ligada ou é digitado, e imprime. NÃO movimenta estoque nem muda
+   fluxo nenhum — registrar continua sendo nos formulários de sempre, que
+   ganharam o botão de pegar o peso da balança.
+   O que a etiqueta leva segue a boa prática da ANVISA (RDC 216/2004):
+   alimento preparado guardado leva no mínimo nome, data de preparo e prazo
+   de validade; produto aberto/fracionado leva nome, data de abertura e
+   validade depois de aberto. Responsável, conservação, lote e peso entram
+   porque evitam a dúvida do turno seguinte. A validade é definida pela
+   cozinha/responsável técnico — o app não chuta prazo (a RDC só dá o teto:
+   preparado a 4 °C ou menos, no máximo 5 dias). */
+const ETQ_TIPOS = {
+  bancada:    { rotulo: 'Ida para a bancada', tipo: 'IDA PARA A BANCADA', sigla: 'IB',
+                data: 'Data', validade: false, conservacao: 'Bancada' },
+  freezer:    { rotulo: 'Geladeira / freezer', tipo: 'GELADEIRA / FREEZER', sigla: 'GF',
+                data: 'Guardado em', validade: true, conservacao: 'Congelado' },
+  fabricacao: { rotulo: 'Fabricação / preparo da casa', tipo: 'FABRICAÇÃO / PREPARO', sigla: 'FA',
+                data: 'Data de preparo', validade: true, conservacao: 'Refrigerado' },
+  aberto:     { rotulo: 'Produto aberto / fracionado', tipo: 'ABERTO / FRACIONADO', sigla: 'AP',
+                data: 'Aberto em', validade: true, conservacao: 'Refrigerado' },
+  volta:      { rotulo: 'Volta ao estoque', tipo: 'VOLTA AO ESTOQUE', sigla: 'VO',
+                data: 'Data', validade: false, conservacao: '' }
+};
+function etPrefs(){
+  try{ return JSON.parse(localStorage.getItem('kf-et-prefs-v1') || '{}') || {}; }
+  catch(e){ return {}; }
+}
+function etSalvarPrefs(mudanca){
+  try{ localStorage.setItem('kf-et-prefs-v1', JSON.stringify(Object.assign(etPrefs(), mudanca))); }
+  catch(e){}
+}
+function etqProdutos(){
+  const d = ssDados(), lista = [];
+  d.products.filter(p => p.ativo !== false).forEach(p => lista.push({
+    ref: 'p|' + p.id, nome: p.nome, codigo: p.codigo || '', grupo: 'Bancada',
+    custoKg: Number(p.custoKg) || 0, vendaKg: Number(d.config.precoKg) || 0 }));
+  (state.items || []).forEach((x, i) => {
+    if(x.unit !== 'g' || d.products.some(p => p.itemId === x.id)) return;
+    lista.push({ ref: 'i|' + i, nome: x.name, codigo: x.code || '', grupo: 'Insumo',
+      custoKg: (Number(x.avg) || 0) * 1000, vendaKg: 0 });
+  });
+  return lista;
+}
+function etqProdutoAtual(){
+  const ref = byId('etqProduto') ? byId('etqProduto').value : '';
+  if(ref === 'livre'){
+    const nome = val('etqNomeLivre');
+    return nome ? { ref, nome, codigo: '', custoKg: 0, vendaKg: 0 } : null;
+  }
+  return etqProdutos().find(x => x.ref === ref) || null;
+}
+function etqRender(){
+  const listas = byId('etListas');
+  if(!listas) return;
+  let caixa = byId('etEstacao');
+  if(!caixa){
+    caixa = document.createElement('div'); caixa.id = 'etEstacao';
+    listas.parentElement.insertBefore(caixa, listas);
+    const pr = etPrefs();
+    const tipo = ETQ_TIPOS[pr.tipo] ? pr.tipo : 'bancada';
+    caixa.innerHTML = '<h3>Pesar e etiquetar</h3>'
+      + '<p><small>Escolha o produto, diga para onde vai, pese (na balança ligada ou digitando) e '
+      + 'imprima. Esta etiqueta é de identificação: não movimenta o estoque — o registro continua '
+      + 'nos formulários da bancada e da cozinha, que também pegam o peso da balança.</small></p>'
+      + '<p class="bal-status" role="status"></p>'
+      + '<p><button type="button" id="balConectar">Conectar a balança</button> '
+      + '<button type="button" id="balDesconectar">Desligar a balança</button> '
+      + '<b class="bal-peso"></b></p>'
+      + '<details><summary>Configuração da balança (só na primeira vez)</summary>'
+      + '<label>Velocidade (baud)<select id="balBaud">'
+      + [2400, 4800, 9600, 19200, 115200].map(b => '<option'
+          + (b === (pr.baud || 9600) ? ' selected' : '') + '>' + b + '</option>').join('')
+      + '</select></label>'
+      + '<label>Jeito de conversar (protocolo)<select id="balProtocolo">'
+      + [['auto', 'Automático (recomendado)'],
+         ['enq', 'Perguntar o peso — ENQ / STX-ETX (Toledo, Filizola e compatíveis)'],
+         ['continuo', 'A balança manda sozinha — contínuo ST/US ou texto ASCII']]
+          .map(([v, t]) => '<option value="' + v + '"'
+            + (v === (pr.protocolo || 'auto') ? ' selected' : '') + '>' + t + '</option>').join('')
+      + '</select></label>'
+      + '<p><small>Funciona no <b>Chrome ou Edge de computador</b>, com o KFood aberto em '
+      + '<b>HTTPS</b> (ou localhost), balança <b>USB ou serial RS-232</b> (adaptador USB-serial serve) '
+      + 'e a permissão que o navegador pede ao conectar. O padrão mais comum é 9600, 8 bits, sem '
+      + 'paridade. Nenhum modelo foi testado fisicamente nesta versão: ligue, ponha um peso conhecido '
+      + 'e confira se o número da tela bate com o visor antes de confiar. Sem balança, ou em '
+      + 'celular/Safari, digitar o peso funciona sempre. Balança de rede (Ethernet/Wi-Fi), Bluetooth '
+      + 'comum e USB que não vira porta serial não entram por aqui.</small></p></details>'
+      + '<label>Procurar pelo código ou nome<input id="etqBusca" maxlength="60" placeholder="Bipe ou digite e aperte Procurar"></label>'
+      + '<p><button type="button" id="etqProcurar">Procurar</button></p>'
+      + '<label>Produto<select id="etqProduto"></select></label>'
+      + '<label>Nome (só se escolher “outro produto”)<input id="etqNomeLivre" maxlength="80"></label>'
+      + '<label>Para onde vai<select id="etqTipo">'
+      + Object.entries(ETQ_TIPOS).map(([v, t]) => '<option value="' + v + '"'
+          + (v === tipo ? ' selected' : '') + '>' + t.rotulo + '</option>').join('')
+      + '</select></label>'
+      + '<label>Conservação<select id="etqConservacao">'
+      + ['', 'Bancada', 'Refrigerado', 'Congelado', 'Ambiente'].map(c => '<option value="' + c + '"'
+          + (c === (pr.conservacao != null ? pr.conservacao : ETQ_TIPOS[tipo].conservacao) ? ' selected' : '')
+          + '>' + (c || '— não dizer —') + '</option>').join('')
+      + '</select></label>'
+      + ssCampoKg('Peso bruto na balança (kg)', 'etqBruto')
+      + '<p>' + balBotao('etqBruto') + '</p>'
+      + ssCampoKg('Tara do recipiente (kg, se tiver)', 'etqTara')
+      + '<label>Recipiente (opcional)<input id="etqRecipiente" maxlength="40" placeholder="Ex.: CUBA-01"></label>'
+      + '<label>Lote (opcional)<input id="etqLote" maxlength="40"></label>'
+      + '<label><span id="etqDataRotulo">' + ETQ_TIPOS[tipo].data + '</span>'
+      + '<input id="etqData" type="date" value="' + today() + '"></label>'
+      + '<label>Validade definida pela cozinha<input id="etqValidade" type="date"></label>'
+      + '<label>Responsável<input id="etqResponsavel" maxlength="60" value="' + esc(pr.responsavel || '') + '"></label>'
+      + '<label>Modelo padrão da etiqueta<select id="etqFormato">'
+      + [['adesiva', 'Etiqueta adesiva (tamanho escolhido acima)'], ['80mm', 'Papel convencional 80 mm']]
+          .map(([v, t]) => '<option value="' + v + '"'
+            + (v === (pr.formato || 'adesiva') ? ' selected' : '') + '>' + t + '</option>').join('')
+      + '</select></label>'
+      + '<label><input id="etqAuto" type="checkbox"' + (pr.auto ? ' checked' : '')
+      + '> Imprimir sozinho quando o peso da balança estabilizar</label>'
+      + '<p><small>Na impressão automática o navegador ainda mostra a janela de impressão '
+      + '(imprimir sem janela só com o computador em modo quiosque). Preparo guardado leva nome, data '
+      + 'de preparo e validade; produto aberto leva a data de abertura e a validade depois de aberto '
+      + '(boa prática da ANVISA, RDC 216/2004 — preparado a 4 °C ou menos tem teto de 5 dias; o prazo '
+      + 'quem define é a cozinha).</small></p>'
+      + '<p id="etqPreview" role="status"></p>'
+      + '<p><button type="button" id="etqImprimir">Imprimir a etiqueta</button></p>';
+    byId('balConectar').onclick = () => balConectar();
+    byId('balDesconectar').onclick = () => balDesconectar(true);
+    byId('etqProcurar').onclick = etqProcurar;
+    byId('etqImprimir').onclick = () => {
+      try{ etImprimir(etqEtiqueta(), val('etqFormato'), 1); }
+      catch(err){ alert(err.message); }
+    };
+    caixa.addEventListener('input', e => {
+      if(e.target.id === 'etqBruto' || e.target.id === 'etqTara') maskBR(e.target, 3);
+      etqAtualizar();
+    });
+    caixa.addEventListener('change', e => {
+      if(e.target.id === 'etqTipo'){
+        const t = ETQ_TIPOS[e.target.value];
+        byId('etqDataRotulo').textContent = t.data;
+        byId('etqConservacao').value = t.conservacao;
+      }
+      etSalvarPrefs({ tipo: val('etqTipo'), conservacao: val('etqConservacao'),
+        formato: val('etqFormato'), auto: byId('etqAuto').checked,
+        responsavel: val('etqResponsavel'), baud: num('balBaud'), protocolo: val('balProtocolo') });
+      etqAtualizar();
+    });
+    balStatus();
+  }
+  const sel = byId('etqProduto'), atual = sel.value;
+  sel.innerHTML = etqProdutos().map(x => '<option value="' + esc(x.ref) + '">'
+      + esc(x.nome) + (x.codigo ? ' · ' + esc(x.codigo) : '') + ' (' + x.grupo + ')</option>').join('')
+    + '<option value="livre">Outro produto (escrever o nome)</option>';
+  if([...sel.options].some(o => o.value === atual)) sel.value = atual;
+  etqAtualizar();
+}
+function etqProcurar(){
+  const q = val('etqBusca').toLowerCase();
+  if(!q) return;
+  const lista = etqProdutos();
+  const achado = lista.find(x => x.codigo && x.codigo.toLowerCase() === q)
+    || lista.find(x => x.nome.toLowerCase().includes(q))
+    || lista.find(x => x.codigo && x.codigo.toLowerCase().includes(q));
+  if(achado){ byId('etqProduto').value = achado.ref; byId('etqPreview').textContent = ''; }
+  else byId('etqPreview').textContent = 'Não achei “' + val('etqBusca')
+    + '”. Escolha na lista ou use “outro produto”.';
+  etqAtualizar();
+}
+function etqValores(){
+  const p = etqProdutoAtual();
+  const bruto = num('etqBruto') || 0, tara = num('etqTara') || 0;
+  return { p, bruto, tara, liquido: +(bruto - tara).toFixed(3) };
+}
+function etqAtualizar(){
+  const el = byId('etqPreview');
+  if(!el || !byId('etqProduto')) return;
+  const { p, bruto, tara, liquido } = etqValores();
+  if(!(bruto > 0)){ if(!/Não achei/.test(el.textContent)) el.textContent = ''; return; }
+  el.innerHTML = '<b>Líquido ' + esc(etKg(Math.max(0, liquido))) + '</b> ('
+    + fmt(Math.round(Math.max(0, liquido) * 1000)) + ' g)'
+    + (tara ? ' · bruto ' + esc(etKg(bruto)) + ' − tara ' + esc(etKg(tara)) : '')
+    + (p ? '<br>' + etLinhas([etPrecoKgLinha('Custo', p.custoKg, liquido),
+        etPrecoKgLinha('Venda', p.vendaKg, liquido)])
+        .map(esc).join('<br>') : '')
+    + (p && !p.custoKg && !p.vendaKg ? '<br><small>Sem preço cadastrado para este produto.</small>' : '');
+}
+function etqEtiqueta(){
+  const t = ETQ_TIPOS[val('etqTipo')] || ETQ_TIPOS.bancada;
+  const { p, bruto, tara, liquido } = etqValores();
+  if(!p) throw Error('Escolha o produto (ou escreva o nome em “outro produto”).');
+  if(!(bruto > 0)) throw Error('Pese ou digite o peso bruto primeiro.');
+  if(liquido < 0) throw Error('A tara é maior que o peso bruto. Confira o recipiente.');
+  if(t.validade && !val('etqValidade'))
+    throw Error('Para ' + t.rotulo.toLowerCase() + ', informe a validade definida pela cozinha — '
+      + 'etiqueta de preparo/aberto sem validade não protege ninguém.');
+  if(val('etqValidade') && val('etqData') && val('etqValidade') < val('etqData'))
+    throw Error('Validade anterior à data de preparo/abertura. Confira as datas.');
+  const agora = new Date();
+  const p2 = n => String(n).padStart(2, '0');
+  return {
+    item: p.nome, tipo: t.tipo, destaqueRotulo: 'Peso líquido', destaque: etKg(liquido),
+    linhas: etLinhas([
+      tara || val('etqRecipiente')
+        ? 'Bruto ' + etKg(bruto) + ' · Tara ' + etKg(tara)
+          + (val('etqRecipiente') ? ' · ' + val('etqRecipiente') : '') : '',
+      etPrecoKgLinha('Custo', p.custoKg, liquido),
+      etPrecoKgLinha('Venda', p.vendaKg, liquido),
+      etJuntar([val('etqLote') ? 'Lote ' + val('etqLote') : '',
+        val('etqConservacao') ? 'Conservação: ' + val('etqConservacao') : '']),
+      etJuntar([val('etqData') ? t.data + ' ' + etQuando(val('etqData')) : '',
+        val('etqValidade') ? 'Validade ' + etQuando(val('etqValidade')) : '']),
+      etJuntar([val('etqResponsavel') ? 'Resp. ' + val('etqResponsavel') : '',
+        'etiquetado ' + etQuando(agora.toISOString())])
+    ]),
+    codigo: t.sigla + etDataCodigo(agora.toISOString())
+      + p2(agora.getHours()) + p2(agora.getMinutes()) + p2(agora.getSeconds())
+  };
+}
+
+/* ---------------- balança por Web Serial (sem fingir teste físico) ----------------
+   Protocolos comuns e documentados:
+   1) ENQ/STX-ETX (automação Toledo/Filizola e compatíveis): o app manda
+      ENQ (0x05) e a balança responde STX + peso em gramas sem vírgula +
+      ETX; IIIII = instável, NNNNN = negativo, SSSSS = sobrecarga.
+   2) Contínuo tipo "ST,GS,+  1.250kg" (ST estável, US instável, GS bruto,
+      NT líquido), muito usado em balança de bancada/indicador.
+   3) Texto ASCII genérico com o número e a unidade (ex.: "1.250 kg",
+      "+001250 g"); sem sinal de estabilidade, só vale depois de 3 leituras
+      iguais seguidas.
+   Baud e protocolo são escolhíveis e salvos. Isto foi testado com serial
+   SIMULADA; modelo de verdade só depois do teste físico com peso conhecido. */
+const BAL = { porta: null, leitor: null, escritor: null, timer: null, resto: '',
+  ultimo: null, repeticoes: 0, alvo: '', ultimaAuto: null, ligando: false };
+function balParseQuadro(texto, protocolo){
+  const s = String(texto || '');
+  const stx = s.match(/\x02([^\x03]*)\x03?/);
+  if(stx && protocolo !== 'continuo'){
+    const corpo = stx[1].trim();
+    if(/^I+$/i.test(corpo)) return { kg: null, estavel: false, aviso: 'peso instável' };
+    if(/^N+$/i.test(corpo)) return { kg: null, estavel: false, aviso: 'peso negativo' };
+    if(/^S+$/i.test(corpo)) return { kg: null, estavel: false, aviso: 'sobrecarga na balança' };
+    const digitos = corpo.match(/\d{4,7}/);
+    if(digitos) return { kg: Number(digitos[0]) / 1000, estavel: true, fonte: 'ENQ/STX-ETX' };
+    return null;
+  }
+  if(protocolo === 'enq') return null;
+  const cont = s.match(/\b(ST|US)\s*,\s*(GS|NT)\s*,\s*([+-]?\s*\d+(?:[.,]\d+)?)\s*(kg|g)?/i);
+  if(cont){
+    let kg = Number(cont[3].replace(/\s/g, '').replace(',', '.'));
+    if((cont[4] || 'kg').toLowerCase() === 'g') kg /= 1000;
+    return { kg, estavel: cont[1].toUpperCase() === 'ST', fonte: 'contínuo ' + cont[2].toUpperCase() };
+  }
+  const generico = s.match(/([+-]?\d+[.,]\d+|[+-]?\d+)\s*(kg|g)\b/i)
+    || s.match(/^\s*([+-]?\d+[.,]\d+)\s*$/);
+  if(generico){
+    let kg = Number(generico[1].replace(',', '.'));
+    if(generico[2] && generico[2].toLowerCase() === 'g') kg /= 1000;
+    return { kg, estavel: null, fonte: 'texto ASCII' };
+  }
+  if(/^\s*\d{5,7}\s*$/.test(s))
+    return { kg: Number(s.trim()) / 1000, estavel: null, fonte: 'gramas sem vírgula' };
+  return null;
+}
+function balExtrairQuadros(buffer){
+  const quadros = [];
+  let resto = String(buffer || '');
+  for(;;){
+    const fim = resto.search(/[\x03\n]/);
+    if(fim < 0) break;
+    const quadro = resto.slice(0, fim + 1);
+    resto = resto.slice(fim + 1);
+    if(quadro.replace(/[\r\n]/g, '').trim() || quadro.includes('\x02')) quadros.push(quadro);
+  }
+  if(resto.length > 512) resto = resto.slice(-512);
+  return { quadros, resto };
+}
+function balBotao(campo){
+  return '<button type="button" data-bal-campo="' + esc(campo) + '">Usar peso da balança</button>';
+}
+function balStatus(texto){
+  if(typeof document === 'undefined') return;
+  if(texto) BAL.statusTexto = texto;
+  texto = texto || BAL.statusTexto;
+  const padrao = typeof navigator !== 'undefined' && navigator.serial
+    ? 'Balança desligada. Conecte para o peso vir sozinho — ou digite o peso, que funciona sempre.'
+    : 'Este navegador não fala com balança (precisa Chrome ou Edge de computador, em HTTPS). '
+      + 'Digite o peso: o manual funciona sempre.';
+  document.querySelectorAll('.bal-status').forEach(el => { el.textContent = texto || padrao; });
+}
+function balMostrarPeso(){
+  if(typeof document === 'undefined') return;
+  document.querySelectorAll('.bal-peso').forEach(el => {
+    el.textContent = BAL.ultimo && BAL.ultimo.kg != null
+      ? 'Balança: ' + etKg(BAL.ultimo.kg) + (BAL.ultimo.estavel ? ' (estável)' : ' (mexendo…)') : '';
+  });
+}
+function balPreencher(id, kg){
+  const el = byId(id);
+  if(!el) return false;
+  el.value = el.dataset && el.dataset.br ? etNum(kg, 3) : Number(kg).toFixed(3);
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+  el.dispatchEvent(new Event('change', { bubbles: true }));
+  return true;
+}
+function balAplicarLeitura(leitura){
+  if(!leitura) return;
+  if(leitura.kg == null){
+    BAL.ultimo = leitura; BAL.repeticoes = 0;
+    balStatus('Balança ligada — ' + (leitura.aviso || 'aguardando peso') + '.');
+    balMostrarPeso(); return;
+  }
+  if(leitura.estavel === null){
+    BAL.repeticoes = BAL.ultimo && BAL.ultimo.kg != null
+      && Math.abs(BAL.ultimo.kg - leitura.kg) < 0.0005 ? BAL.repeticoes + 1 : 1;
+    leitura = Object.assign({}, leitura, { estavel: BAL.repeticoes >= 3 });
+  } else BAL.repeticoes = 0;
+  BAL.ultimo = leitura;
+  balStatus('Balança ligada (' + (leitura.fonte || 'serial') + ').');
+  balMostrarPeso();
+  if(!leitura.estavel || !(leitura.kg > 0)) return;
+  const alvo = BAL.alvo && byId(BAL.alvo) ? BAL.alvo : 'etqBruto';
+  balPreencher(alvo, leitura.kg);
+  if(alvo !== 'etqBruto') balPreencher('etqBruto', leitura.kg);
+  const auto = byId('etqAuto');
+  if(auto && auto.checked && leitura.kg > 0.02
+      && (!BAL.ultimaAuto || Math.abs(BAL.ultimaAuto.kg - leitura.kg) > 0.002
+          || Date.now() - BAL.ultimaAuto.quando > 60000)){
+    try{
+      const et = etqEtiqueta();
+      BAL.ultimaAuto = { kg: leitura.kg, quando: Date.now() };
+      etImprimir(et, val('etqFormato'), 1, true);
+      balStatus('Etiqueta de ' + et.item + ' (' + etKg(leitura.kg) + ') mandada para a impressão.');
+    }catch(err){ balStatus('Peso estável, mas a etiqueta automática esperou: ' + err.message); }
+  }
+}
+function balReceber(texto){
+  const { quadros, resto } = balExtrairQuadros(BAL.resto + texto);
+  BAL.resto = resto;
+  const protocolo = byId('balProtocolo') ? val('balProtocolo') : (etPrefs().protocolo || 'auto');
+  quadros.forEach(q => balAplicarLeitura(balParseQuadro(q, protocolo)));
+}
+async function balConectar(){
+  if(BAL.porta || BAL.ligando) return;
+  if(!navigator.serial){ balStatus(); return; }
+  BAL.ligando = true;
+  try{
+    const conhecidas = await navigator.serial.getPorts();
+    BAL.porta = conhecidas[0] || await navigator.serial.requestPort();
+    const baud = byId('balBaud') ? num('balBaud') : (etPrefs().baud || 9600);
+    await BAL.porta.open({ baudRate: baud || 9600, dataBits: 8, stopBits: 1, parity: 'none' });
+    balStatus('Balança ligada. Ponha o peso e confira se a tela bate com o visor.');
+    const protocolo = byId('balProtocolo') ? val('balProtocolo') : (etPrefs().protocolo || 'auto');
+    if(protocolo !== 'continuo' && BAL.porta.writable){
+      BAL.escritor = BAL.porta.writable.getWriter();
+      const perguntar = () => { if(BAL.escritor) BAL.escritor.write(new Uint8Array([5])).catch(() => {}); };
+      perguntar();
+      BAL.timer = setInterval(perguntar, 600);
+    }
+    const decodificador = new TextDecoder();
+    BAL.leitor = BAL.porta.readable.getReader();
+    for(;;){
+      const { value, done } = await BAL.leitor.read();
+      if(done) break;
+      if(value) balReceber(decodificador.decode(value, { stream: true }));
+    }
+  }catch(err){
+    balStatus(err && err.name === 'NotFoundError'
+      ? 'Nenhuma balança foi escolhida. O manual continua funcionando.'
+      : 'Não consegui falar com a balança (' + ((err && err.message) || err)
+        + '). Confira cabo, velocidade e se outro programa está com a porta. O manual funciona.');
+    await balDesconectar(false);
+  }finally{ BAL.ligando = false; }
+}
+async function balDesconectar(avisar){
+  if(BAL.timer){ clearInterval(BAL.timer); BAL.timer = null; }
+  const porta = BAL.porta, leitor = BAL.leitor, escritor = BAL.escritor;
+  BAL.porta = null; BAL.leitor = null; BAL.escritor = null; BAL.ultimo = null; BAL.resto = ''; BAL.statusTexto = '';
+  try{ if(leitor) await leitor.cancel(); }catch(e){}
+  try{ if(leitor) leitor.releaseLock(); }catch(e){}
+  try{ if(escritor) escritor.releaseLock(); }catch(e){}
+  try{ if(porta) await porta.close(); }catch(e){}
+  balMostrarPeso();
+  if(avisar) balStatus();
+}
+if(typeof document !== 'undefined'){
+  document.addEventListener('focusin', e => {
+    if(e.target.id && (e.target.classList.contains('ss-kg')
+        || ['etqBruto', 'sendKG', 'endKG', 'lossKG'].includes(e.target.id)))
+      BAL.alvo = e.target.id;
+  });
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-bal-campo]');
+    if(!b) return;
+    BAL.alvo = b.dataset.balCampo;
+    if(BAL.ultimo && BAL.ultimo.kg > 0 && BAL.ultimo.estavel) balPreencher(BAL.alvo, BAL.ultimo.kg);
+    else if(BAL.porta) balStatus('Balança ligada — aguardando o peso estabilizar para encher o campo.');
+    else balConectar();
+  });
+}
+
+/* ---------------- relatório: bruto → insumo → venda final ----------------
+   Custo e venda em colunas separadas, preço por kg e por grama, total em
+   gramas e R$. A venda da bancada é o preço do kg MISTURADO (o PDV só
+   conhece o peso total), então o potencial de um ingrediente sozinho é
+   régua, não promessa — e a tela diz isso. Sem cadastro, traço. */
+function etVendaFinalDoInsumo(nome){
+  const i = (state.items || []).findIndex(x => x.name === nome);
+  const d = ssDados(), partes = [];
+  if(i >= 0 && d.products.some(p => p.itemId === state.items[i].id) && d.config.precoKg > 0)
+    partes.push('bancada ' + etReais(d.config.precoKg) + '/kg misturado');
+  (state.recipes || []).forEach(r => {
+    const g = i >= 0 ? (r.parts || [])[i] : 0;
+    if(g > 0) partes.push(r.name + ' (' + fmt(g / (r.yield || 1)) + ' g/un'
+      + (r.salePrice > 0 ? ', venda ' + etReais(r.salePrice) + '/un' : ', sem preço de venda') + ')');
+  });
+  return partes.join(' · ') || '—';
+}
+function etRelatorioPrecosHtml(){
+  const d = ssDados();
+  const pesados = (state.items || []).filter(x => x.unit === 'g')
+    .map(x => ({ nome: x.name, g: Number(x.qty) || 0, custoKg: (Number(x.avg) || 0) * 1000,
+      vendaKg: d.products.some(p => p.itemId === x.id) ? Number(d.config.precoKg) || 0 : 0 }));
+  d.products.filter(p => !p.itemId).forEach(p => pesados.push({
+    nome: p.nome, g: (Number(p.estoqueKg) || 0) * 1000,
+    custoKg: Number(p.custoKg) || 0, vendaKg: Number(d.config.precoKg) || 0 }));
+  const comPreco = pesados.filter(x => x.custoKg > 0 || x.vendaKg > 0);
+  const preco = (n) => n > 0 ? etReais(n) + '/kg<small>' + etReais(n / 1000, 4) + '/g</small>' : '—';
+  let html = '<h3>6 · Preço do que é pesado — bruto → insumo → venda final</h3>'
+    + '<p><small><b>Custo</b> é o que a casa pagou (custo médio do estoque); <b>venda</b> é o que o '
+    + 'cliente paga. Na bancada a venda é o preço do <b>kg misturado</b> — o potencial de um '
+    + 'ingrediente sozinho é régua de comparação, não dinheiro garantido. Item sem preço cadastrado '
+    + 'fica com traço, nunca com número chutado.</small></p>';
+  html += comPreco.length
+    ? cmvTable(['Item pesado', 'Estoque', 'Custo', 'Custo do estoque', 'Venda (bancada)', 'Potencial de venda'],
+        comPreco.map(x => '<tr><td><b>' + esc(x.nome) + '</b></td><td>' + fmt(Math.round(x.g)) + ' g'
+          + '<small>' + esc(etKg(x.g / 1000)) + '</small></td><td>' + preco(x.custoKg) + '</td><td>'
+          + (x.custoKg > 0 ? etReais(x.custoKg * x.g / 1000) : '—') + '</td><td>' + preco(x.vendaKg)
+          + '</td><td>' + (x.vendaKg > 0 ? etReais(x.vendaKg * x.g / 1000) : '—') + '</td></tr>'))
+      + pxBarras('Custo por kg do que é pesado (R$/kg)',
+          comPreco.filter(x => x.custoKg > 0).sort((a, b) => b.custoKg - a.custoKg).slice(0, 12)
+            .map(x => ({ rotulo: x.nome, valor: x.custoKg, texto: etReais(x.custoKg) + '/kg' })),
+          'Sem custo cadastrado ainda.')
+      + pxBarras('Custo parado no estoque pesado (R$)',
+          comPreco.filter(x => x.custoKg > 0 && x.g > 0)
+            .map(x => ({ rotulo: x.nome, valor: x.custoKg * x.g / 1000,
+              texto: fmt(Math.round(x.g)) + ' g = ' + etReais(x.custoKg * x.g / 1000) }))
+            .sort((a, b) => b.valor - a.valor).slice(0, 12),
+          'Sem estoque pesado com custo ainda.')
+    : cmvVazio('Nenhum insumo pesado com custo ou preço de venda cadastrado ainda.');
+  const lotes = (state.lotes || []).slice().reverse().slice(0, 10);
+  html += '<h4>Cadeia da fabricação: bruto → pronto → venda final</h4>'
+    + (lotes.length
+      ? cmvTable(['Lote', 'Bruto (custo)', 'Pronto (custo)', 'Rendimento', 'Venda final'],
+          lotes.map(l => {
+            const cruKg = l.input > 0 ? l.cost / (l.input / 1000) : 0;
+            const prontoKg = l.output > 0 ? l.cost / (l.output / 1000) : 0;
+            return '<tr><td><b>' + esc(l.source) + ' → ' + esc(l.target) + '</b><small>'
+              + esc(l.batch || '') + '</small></td><td>' + fmt(l.input) + ' g<small>'
+              + (cruKg ? etReais(cruKg) + '/kg · ' + etReais(cruKg / 1000, 4) + '/g = ' + etReais(l.cost) : 'sem custo')
+              + '</small></td><td>' + fmt(l.output) + ' g<small>'
+              + (prontoKg ? etReais(prontoKg) + '/kg · ' + etReais(prontoKg / 1000, 4) + '/g' : 'sem custo')
+              + '</small></td><td>' + (l.yieldPct ? fmt(+Number(l.yieldPct).toFixed(1)) + '%' : '—')
+              + '</td><td style="white-space:normal">' + esc(etVendaFinalDoInsumo(l.target)) + '</td></tr>';
+          }))
+        + pxBarras('Custo do kg: bruto × pronto (últimos lotes)',
+            lotes.slice(0, 5).flatMap(l => [
+              { rotulo: l.source + ' (bruto)', valor: l.input > 0 ? l.cost / (l.input / 1000) : 0,
+                texto: l.input > 0 ? etReais(l.cost / (l.input / 1000)) + '/kg' : '—', cor: '#171344' },
+              { rotulo: l.target + ' (pronto)', valor: l.output > 0 ? l.cost / (l.output / 1000) : 0,
+                texto: l.output > 0 ? etReais(l.cost / (l.output / 1000)) + '/kg' : '—', cor: '#7028D9' }]),
+            'Sem lote com custo ainda.')
+      : cmvVazio('Nenhum lote de fabricação ainda.'));
+  return html;
+}
+
+function balInjetarFrente(){
+  ['sendKG', 'endKG'].forEach(id => {
+    const el = byId(id);
+    if(!el || document.querySelector('[data-bal-campo="' + id + '"]')) return;
+    const p = document.createElement('p');
+    p.innerHTML = balBotao(id);
+    (el.closest('label') || el).after(p);
+  });
+}
+
+/*ET-FIM*/
+
 
 try{render()}catch{app.textContent='Abra este arquivo em um navegador que permita salvar dados locais.'}
 
