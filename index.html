@@ -177,7 +177,7 @@ function makeDashboard(){
  const sum=f=>lots.reduce((a,x)=>a+f(x),0),raw=sum(x=>x.input),loss=sum(x=>Math.max(0,x.input-x.output));
  const purchases=amount('Compra de insumo'),retail=amount('Compra de industrializado');
  const rows=[['Compras de insumos',money(purchases)],['Compras de industrializados',money(retail)],['Compras no geral',money(purchases+retail)],['Peso enviado ao pré-preparo',fmt(raw/1000)+' kg'],['Peso obtido',fmt(sum(x=>x.output)/1000)+' kg'],['Redução de peso no preparo',fmt(loss/1000)+' kg · '+fmt(raw?100*loss/raw:0)+'%'],['Pré-preparos produzidos (custo)',money(sum(x=>x.cost))],['Pratos produzidos (custo dos ingredientes)',money(amount('Produção de prato'))],['Perdas de produtos prontos (custo)',money(amount('Perda de prato'))]];
- byId('periodData').innerHTML='<p>'+start.toLocaleDateString('pt-BR')+' a '+end.toLocaleDateString('pt-BR')+'</p><div class="metrics">'+rows.map(([k,v])=>'<div>'+k+'<br><b>'+v+'</b></div>').join('')+'</div><h3>Pacotes e sobras gerados por lote</h3>'+ (lots.filter(x=>x.size).map(x=>'<p>'+new Date(x.date).toLocaleDateString('pt-BR')+' · '+esc(x.target)+' · '+x.count+' × '+fmt(x.size)+' g · sobra avulsa <b>'+fmt(x.left)+' g</b></p>').join('')||'Sem porcionamento no período.')+'<details><summary>Compras por lançamento</summary>'+movements.filter(x=>x.type.startsWith('Compra')).map(x=>'<p>'+new Date(x.date).toLocaleDateString('pt-BR')+' · '+esc(x.type)+' · '+esc(x.name)+' · '+fmt(x.qty)+' '+esc(x.unit)+' · '+money(x.value)+'</p>').join('')+'</details><small>Compras e custos de pratos registrados a partir desta versão. Os lotes anteriores entram no comparativo de peso e custo de pré-preparo.</small>';acaiReport();cmvRender();ssRender();
+ byId('periodData').innerHTML='<p>'+start.toLocaleDateString('pt-BR')+' a '+end.toLocaleDateString('pt-BR')+'</p><div class="metrics">'+rows.map(([k,v])=>'<div>'+k+'<br><b>'+v+'</b></div>').join('')+'</div><h3>Pacotes e sobras gerados por lote</h3>'+ (lots.filter(x=>x.size).map(x=>'<p>'+new Date(x.date).toLocaleDateString('pt-BR')+' · '+esc(x.target)+' · '+x.count+' × '+fmt(x.size)+' g · sobra avulsa <b>'+fmt(x.left)+' g</b></p>').join('')||'Sem porcionamento no período.')+'<details><summary>Compras por lançamento</summary>'+movements.filter(x=>x.type.startsWith('Compra')).map(x=>'<p>'+new Date(x.date).toLocaleDateString('pt-BR')+' · '+esc(x.type)+' · '+esc(x.name)+' · '+fmt(x.qty)+' '+esc(x.unit)+' · '+money(x.value)+'</p>').join('')+'</details><small>Compras e custos de pratos registrados a partir desta versão. Os lotes anteriores entram no comparativo de peso e custo de pré-preparo.</small>';acaiReport();cmvRender();pxSincronizar(state);ssRender();pxRender();
 }
 
 function lotView(l){return esc(l.source)+' → '+esc(l.target)+' · '+fmt(l.input)+' g → '+fmt(l.output)+' g · rendimento '+fmt(l.yieldPct)+'% · '+money(l.perKg)+'/kg'}
@@ -505,7 +505,7 @@ const exampleCuts=[
  ['Bacon cru','Bacon preparado',8,4,2.8,32],
  ['Calabresa crua','Calabresa preparada',10,5,4.35,24]
 ];
-function ensureCuts(s){if(acaiIndex(s)<0)s.items.push({name:"Açaí",unit:"g",qty:0,avg:0});if(s.acai){s.weightFront??={};s.weightFront[acaiIndex(s)]??=s.acai;delete s.acai}for(const [raw,ready] of exampleCuts)for(const name of [raw,ready])if(!s.items.some(x=>x.name===name&&x.unit==='g'))s.items.push({name,unit:'g',qty:0,avg:0});return s}
+function ensureCuts(s){const pxFora=new Set(s.pxNomesAntigos||[]);if(acaiIndex(s)<0&&!pxFora.has("Açaí"))s.items.push({name:"Açaí",unit:"g",qty:0,avg:0});if(s.acai){s.weightFront??={};s.weightFront[acaiIndex(s)]??=s.acai;delete s.acai}for(const [raw,ready] of exampleCuts)for(const name of [raw,ready])if(!pxFora.has(name)&&!s.items.some(x=>x.name===name&&x.unit==='g'))s.items.push({name,unit:'g',qty:0,avg:0});return s}
 function demoStock(){
  const s=ensureCuts(structuredClone(initial));s.workers=['Cozinha demonstrativa'];s.watches={};
  exampleCuts.forEach(([raw,ready,bought,used,result,price],i)=>{
@@ -1866,7 +1866,7 @@ function ssComprasHtml(compras){
 /* ---------------- CSV e impressão ---------------- */
 
 function ssCsvNumero(n, dec){ return ssN(n).toFixed(dec).replace('.', ','); }
-function ssCsvTexto(s){ return '"' + String(s == null ? '' : s).replace(/"/g, '""') + '"'; }
+function ssCsvTexto(s){ return '"' + String(s == null ? '' : s).split('"').join('""') + '"'; }
 
 function ssExportarCSV(d, sessao, calc){
   const t = calc.totais;
@@ -1980,6 +1980,10 @@ function ssRender(){
     + 'da bancada. Balança ligada, sensores/IoT e o KStore real <b>não estão conectados nesta versão</b>: '
     + 'as vendas entram por CSV ou lançamento manual. Venda não baixa estoque (quem baixa o estoque '
     + 'central é a reposição), então não há baixa duplicada.</p>'
+    + (sessao && !pxApuracao(sessao, d.products, d.config).pronta && pxApuracao(sessao, d.products, d.config).faltam.length
+        ? '<p class="ss-alerta ss-amarelo"><b>Não dá para saber ainda</b> a composição do vendido: '
+          + esc(pxApuracao(sessao, d.products, d.config).aviso)
+          + ' Os números abaixo são provisórios até a pesagem final.</p>' : '')
     + (ssMsg ? '<p class="ss-alerta ss-roxo">' + esc(ssMsg) + '</p>' : '')
     + (alertas.length ? '<h3>Alertas</h3>' + alertas.map(([nivel, texto]) =>
         '<p class="ss-alerta ss-' + nivel + '">' + esc(texto) + '</p>').join('') : '');
@@ -2300,7 +2304,7 @@ function ssLigar(panel, d, sessao, calc){
       + ' · bruto ' + ssKg(bruto) + ' − tara ' + ssKg(tara) + ' = ' + ssKg(liquido);
   }));
 
-  ssForm('ssRepForm', () => ssMutar('Reposição', dados => {
+  ssForm('ssRepForm', () => ssMutar('Reposição', (dados, next) => {
     const s = ssExigirSessaoAberta(dados, sessaoId);
     const p = ssProdutoDe(dados, val('ssRepProduto'));
     if(!p) throw Error('Escolha o produto.');
@@ -2309,17 +2313,18 @@ function ssLigar(panel, d, sessao, calc){
       throw Error('Estoque central de ' + p.nome + ' é ' + ssKg(p.estoqueKg) + ' — não dá para repor '
         + ssKg(kg) + '. Atualize o estoque no cadastro do produto (chegou compra?) e lance de novo.');
     p.estoqueKg = Math.max(0, ssN(p.estoqueKg) - kg);
+    pxMoverInsumo(next, p, kg, 'reposicao'); /* ligado: baixa o insumo central, auditável */
     s.reposicoes.push(Object.assign({ produtoId: p.id, kg, lote: val('ssRepLote'),
       validade: val('ssRepValidade') }, ssCarimbo()));
     return p.nome + ' · ' + ssKg(kg) + ' · estoque central ficou ' + ssKg(p.estoqueKg);
   }));
 
-  ssForm('ssDevForm', () => ssMutar('Devolução/transferência', dados => {
+  ssForm('ssDevForm', () => ssMutar('Devolução/transferência', (dados, next) => {
     const s = ssExigirSessaoAberta(dados, sessaoId);
     const p = ssProdutoDe(dados, val('ssDevProduto'));
     if(!p) throw Error('Escolha o produto.');
     const kg = ssExigirKg(num('ssDevKg'), 'Devolução/transferência'), tipo = val('ssDevTipo');
-    if(/^Devol/.test(tipo)) p.estoqueKg = ssN(p.estoqueKg) + kg;
+    if(/^Devol/.test(tipo)){ p.estoqueKg = ssN(p.estoqueKg) + kg; pxMoverInsumo(next, p, kg, 'devolucao'); }
     s.devolucoes.push(Object.assign({ produtoId: p.id, kg, tipo, obs: val('ssDevObs') }, ssCarimbo()));
     return tipo + ' · ' + p.nome + ' · ' + ssKg(kg);
   }));
@@ -2412,6 +2417,503 @@ function ssLigar(panel, d, sessao, calc){
   ssOn('ssPrintA4', 'click', () => ssImprimir(d, sessao, calc, 'a4'));
   ssOn('ssPrint80', 'click', () => ssImprimir(d, sessao, calc, 'receipt'));
 }
+
+/* ============================================================================
+   KFood — PONTO X: tudo ligado, sem mudar o jeito atual (2026-12-10)
+
+   Núcleo GENÉRICO para qualquer negócio (pizzaria, hamburgueria, açaiteria,
+   restaurante com N pratos, buffet, loja de outro tipo): insumo bruto ->
+   transforma (lote/produção que já existia) -> pacotes/pratos que vendem e
+   descontam insumo; e bancada por peso ligada ao MESMO cadastro de insumos.
+   Açaí e frango são só exemplos de teste — o nicho entra como configuração
+   (nome, classificação, receita), nunca como código preso.
+
+   O que muda por dentro, sempre de forma ADITIVA (dados antigos válidos):
+   - cada insumo ganha um `id` estável e pode ganhar `pxTipo`
+     (bruto/principal/mix/fruta/preparado/embalagem/outro). Renomear mantém
+     id, receitas (por posição), lotes e histórico;
+   - produto da bancada ligado ganha `itemId`: nome, custo/kg e estoque
+     central passam a vir do insumo e das entradas/compras atuais
+     (estoqueKg/custoKg viram só espelho). Produto antigo sem ligação
+     continua funcionando como antes, até ser ligado;
+   - reposição bancada/freezer BAIXA o insumo central e devolução DEVOLVE,
+     com movimento auditável em state.movements. A venda do PDV continua
+     sem baixar estoque (quem baixa é a reposição) — sem baixa duplicada.
+     A pesagem de ABERTURA é o que já estava na bancada: não baixa central.
+
+   Verdade matemática: o PDV só sabe o peso TOTAL (açaí + mix + frutas
+   pesados juntos). Sem a pesagem FINAL individual de cada item não dá para
+   decompor — o Ponto X mostra "não dá para saber ainda" e nenhum número
+   estimado, em vez de inventar.
+   ========================================================================== */
+
+const PX_TIPOS = {
+  bruto: 'Produto bruto', principal: 'Principal da bancada',
+  mix: 'Mix / guloseima / acompanhamento', fruta: 'Fruta',
+  preparado: 'Preparado / transformado', embalagem: 'Embalagem', outro: 'Outro'
+};
+
+/* ---------------- núcleo (roda também no Node, extraído daqui) ---------------- */
+
+function pxIdInsumo(s, i){
+  const x = s.items[i];
+  if(!x.id){
+    let n = i + 1, id;
+    do { id = 'it-' + n++; } while(s.items.some(y => y.id === id));
+    x.id = id;
+  }
+  return x.id;
+}
+function pxInsumoDe(s, id){ return (s.items || []).find(x => x.id === id) || null; }
+
+/* Espelho bancada <- insumo (só insumo em gramas vai para a bancada por peso). */
+function pxEspelhar(p, x){
+  p.itemId = x.id; p.nome = x.name;
+  p.estoqueKg = (Number(x.qty) || 0) / 1000;
+  p.custoKg = (Number(x.avg) || 0) * 1000;
+  if(x.pxTipo){ p.categoria = PX_TIPOS[x.pxTipo] || p.categoria; p.principal = x.pxTipo === 'principal'; }
+  return p;
+}
+
+/* Sincroniza ligações e faz a migração segura dos produtos antigos:
+   nome igual + insumo em g -> liga sozinho; se o insumo estava zerado e a
+   bancada tinha estoque/custo, eles são TRANSFERIDOS para o insumo (nada
+   some). Se os dois lados têm estoque, NÃO adivinha: fica para ligar na mão
+   no Ponto X. Nunca apaga produto, sessão ou histórico. */
+function pxSincronizar(s){
+  if(!s || !Array.isArray(s.items)) return s;
+  s.items.forEach((x, i) => pxIdInsumo(s, i));
+  const produtos = (s.self && s.self.products) || [];
+  produtos.forEach(p => {
+    let x = p.itemId ? pxInsumoDe(s, p.itemId) : null;
+    if(!x && !p.itemId){
+      const igual = s.items.find(y => y.unit === 'g'
+        && ssSemAcento(y.name) === ssSemAcento(p.nome)
+        && !produtos.some(q => q !== p && q.itemId === y.id));
+      if(igual && !((Number(igual.qty) || 0) > 0 && ssN(p.estoqueKg) > 0)){
+        x = igual;
+        if(!((Number(x.qty) || 0) > 0) && ssN(p.estoqueKg) > 0){
+          x.qty = +(ssN(p.estoqueKg) * 1000).toFixed(3);
+          if(ssN(p.custoKg) > 0) x.avg = ssN(p.custoKg) / 1000;
+        }
+      }
+    }
+    if(x && x.unit === 'g') pxEspelhar(p, x);
+  });
+  return s;
+}
+
+/* Cadastro único: classifica/edita o insumo que já existe e, se pedido,
+   coloca na bancada ligado a ele (reaproveita produto de mesmo nome sem
+   ligação, mantendo o id e o histórico dele). */
+function pxClassificar(s, indice, op){
+  op = op || {};
+  const x = s.items[indice];
+  if(!x) throw Error('Escolha um insumo.');
+  pxIdInsumo(s, indice);
+  if(op.bancada && x.unit !== 'g')
+    throw Error(x.name + ' está em ' + x.unit + ': a bancada por peso usa insumo em gramas (kg). Desmarque a bancada para só classificar.');
+  const nome = String(op.nome || '').trim();
+  if(nome && nome !== x.name){
+    if(s.items.some((y, i) => i !== indice && ssSemAcento(y.name) === ssSemAcento(nome))
+       || (s.recipes || []).some(r => ssSemAcento(r.name) === ssSemAcento(nome)))
+      throw Error('Já existe "' + nome + '". Escolha outro nome.');
+    (s.pxNomesAntigos = s.pxNomesAntigos || []).push(x.name);
+    x.name = nome; /* id, posição, receitas e histórico ficam */
+  }
+  if(op.tipo && PX_TIPOS[op.tipo]) x.pxTipo = op.tipo;
+  s.self = s.self || {}; s.self.products = s.self.products || [];
+  let p = s.self.products.find(q => q.itemId === x.id) || null;
+  if(op.bancada){
+    if(!p) p = s.self.products.find(q => !q.itemId && ssSemAcento(q.nome) === ssSemAcento(x.name)) || null;
+    if(!p){
+      p = { id: 'p-' + x.id, codigo: '', minimoKg: 0, segurancaKg: 0, prazoDias: 2,
+            validade: '', perdaAceitavelPct: 0, fornecedor: '', ativo: true };
+      s.self.products.push(p);
+    }
+    p.ativo = true; pxEspelhar(p, x);
+  } else if(p && op.bancada === false){
+    p.ativo = false; /* sai da bancada sem apagar sessões antigas */
+    pxEspelhar(p, x);
+  }
+  return { insumo: x, produto: p };
+}
+
+/* Ligação manual produto antigo -> insumo. O insumo passa a mandar em nome,
+   custo e estoque; o produto mantém id e todas as sessões. */
+function pxVincular(s, produtoId, itemId){
+  const p = ((s.self || {}).products || []).find(q => q.id === produtoId);
+  const x = pxInsumoDe(s, itemId);
+  if(!p || !x) throw Error('Escolha o produto da bancada e o insumo.');
+  if(x.unit !== 'g') throw Error('A bancada por peso usa insumo em gramas (kg); ' + x.name + ' está em ' + x.unit + '.');
+  if(s.self.products.some(q => q !== p && q.itemId === x.id))
+    throw Error(x.name + ' já está ligado a outro produto da bancada.');
+  return pxEspelhar(p, x);
+}
+
+/* Reposição/devolução refletindo no insumo central, auditável.
+   sentido: 'reposicao' baixa, 'devolucao' devolve. Sem ligação, não mexe
+   em insumo nenhum (o produto antigo segue com o estoque próprio). */
+function pxMoverInsumo(s, p, kg, sentido){
+  const x = p && p.itemId ? pxInsumoDe(s, p.itemId) : null;
+  if(!x) return null;
+  const g = +(ssN(kg) * 1000).toFixed(3);
+  if(sentido === 'reposicao' && g > (Number(x.qty) || 0) + 0.5)
+    throw Error('Estoque central de ' + x.name + ' é ' + fmt((Number(x.qty) || 0) / 1000)
+      + ' kg — não dá para levar ' + fmt(ssN(kg)) + ' kg para a bancada/freezer. Registre a compra em Compras primeiro.');
+  x.qty = +(Math.max(0, (Number(x.qty) || 0) + (sentido === 'reposicao' ? -g : g))).toFixed(3);
+  record(s, sentido === 'reposicao' ? 'Reposição bancada/freezer' : 'Devolução da bancada',
+         x.name, g, 'g', g * (Number(x.avg) || 0));
+  Object.assign(s.movements.at(-1), { pxItemId: x.id, pxProdutoId: p.id, pxSentido: sentido });
+  pxEspelhar(p, x);
+  return x;
+}
+
+/* Apuração honesta da bancada: só estima com a pesagem final de TODOS os
+   itens mexidos. Sem isso, devolve o aviso e nenhum número estimado. */
+function pxApuracao(sessao, products, config){
+  const aviso = 'Não dá para saber ainda: o PDV só sabe o peso total pesado junto. '
+    + 'Para decompor em principal, mix e frutas é preciso a abertura, as reposições, '
+    + 'as perdas e a pesagem final individual de cada item.';
+  if(!sessao) return { pronta: false, faltam: [], aviso: 'Nenhuma sessão de bancada ainda. ' + aviso };
+  const mexidos = new Set(), comFinal = new Set();
+  ['aberturas', 'reposicoes', 'devolucoes', 'perdas', 'justificadas', 'finais']
+    .forEach(k => (sessao[k] || []).forEach(m => mexidos.add(m.produtoId)));
+  (sessao.finais || []).forEach(m => comFinal.add(m.produtoId));
+  const faltam = (products || []).filter(p => mexidos.has(p.id) && !comFinal.has(p.id));
+  if(!mexidos.size || faltam.length)
+    return { pronta: false, faltam: faltam.map(p => p.nome),
+             aviso: aviso + (faltam.length ? ' Falta a pesagem final de: ' + faltam.map(p => p.nome).join(', ') + '.' : '') };
+  return { pronta: true, faltam: [], aviso: '', calc: ssCalc(sessao, products, config) };
+}
+
+/* Fabricação de qualquer lote que já existe (bruto -> pronto -> pacotes):
+   perda ao custo do CRU; pronto, pacote, sobra e falta ao custo
+   INCORPORADO do pronto (custo do que entrou ÷ peso que saiu). */
+function pxLoteCalc(l){
+  const input = ssN(l && l.input), output = ssN(l && l.output), custo = ssN(l && l.cost);
+  const size = ssN(l && l.size);
+  const count = size > 0 ? Math.floor(Math.round(output * 1000) / Math.round(size * 1000)) : 0;
+  const sobra = size > 0 ? +(output - count * size).toFixed(3) : output;
+  const custoCruG = input > 0 ? custo / input : 0;
+  const custoProntoG = output > 0 ? custo / output : 0;
+  const perda = input - output;
+  const falta = size > 0 && sobra > 0 ? +(size - sobra).toFixed(3) : 0;
+  return { input, output, custo, size, count, sobra, falta, perda,
+    perdaPct: input > 0 ? perda / input * 100 : 0,
+    rendimentoPct: input > 0 ? output / input * 100 : 0,
+    perdaRS: perda * custoCruG, custoCruKg: custoCruG * 1000,
+    custoProntoKg: custoProntoG * 1000,
+    custoPacote: size * custoProntoG, pacotesRS: count * size * custoProntoG,
+    sobraRS: sobra * custoProntoG, faltaRS: falta * custoProntoG };
+}
+
+/* O que um prato/produto de qualquer nicho desconta de insumo (ficha atual).
+   Quem baixa de verdade continua sendo a produção existente; a venda baixa
+   o pronto, sem descontar o insumo duas vezes. */
+function pxConsumoReceita(r, items, n){
+  const qtd = ssN(n) || 1, rende = (r && r.yield) > 0 ? r.yield : 1;
+  const linhas = ((r && r.parts) || []).map((p, i) => p > 0 && items[i]
+    ? { nome: items[i].name, unit: items[i].unit, qty: p * qtd, qtyUn: p / rende,
+        custo: p * qtd * (Number(items[i].avg) || 0),
+        custoUn: p / rende * (Number(items[i].avg) || 0), saldo: Number(items[i].qty) || 0 }
+    : null).filter(Boolean);
+  return { linhas, custo: linhas.reduce((a, x) => a + x.custo, 0),
+           custoUn: linhas.reduce((a, x) => a + x.custoUn, 0), rende };
+}
+
+function pxCSV(ap, lotes){
+  const n = (v, c) => ssN(v).toFixed(c == null ? 3 : c).replace('.', ',');
+  const t = v => '"' + String(v == null ? '' : v).split('"').join('""') + '"';
+  const out = ['Ponto X — KFood (teste)'];
+  if(ap && ap.pronta){
+    out.push('', 'Bancada por peso;Inicial kg;Reposicoes kg;Devolucoes kg;Final kg;Perdas kg;Vendido estimado kg;R$ atribuido;Custo perda R$;Potencial perda R$');
+    ap.calc.porProduto.filter(ssMovido).forEach(x => out.push([t(x.nome), n(x.inicial), n(x.reposicoes),
+      n(x.devolucoes), n(x.final), n(x.perdas), n(x.vendidoEstimado), n(x.faturamentoAtribuido, 2),
+      n(x.custoPerda, 2), n(x.receitaPotencialPerda, 2)].join(';')));
+    const c = ap.calc.totais;
+    out.push(['Total', '', '', '', '', n(c.perdasKg), n(c.vendidoEstimado), n(c.faturamento, 2),
+      n(c.custoPerdas, 2), n(c.receitaPotencialPerda, 2)].join(';'),
+      'PDV kg;' + n(c.pesoVendidoPDV) + ';Divergencia nao justificada kg;' + n(c.divergenciaNaoJustificada));
+  } else out.push('', t((ap && ap.aviso) || 'Sem apuracao.'));
+  out.push('', 'Fabricacao;Entrou g;Pronto g;Perda g;Perda %;Pacotes;Pacote g;Sobra g;Falta g;Custo pronto R$/kg;Custo pacote R$;Sobra R$;Falta R$;Perda R$ (cru)');
+  (lotes || []).forEach(l => { const c = pxLoteCalc(l);
+    out.push([t(l.source + ' -> ' + l.target), n(c.input, 0), n(c.output, 0), n(c.perda, 0),
+      n(c.perdaPct, 2), c.count, n(c.size, 0), n(c.sobra, 0), n(c.falta, 0), n(c.custoProntoKg, 2),
+      n(c.custoPacote, 2), n(c.sobraRS, 2), n(c.faltaRS, 2), n(c.perdaRS, 2)].join(';')); });
+  return out.join('\n');
+}
+
+/* Resumo em texto do Ponto X para enviar (só o que o próprio usuário
+   gerou nesta tela; nada sai sozinho). */
+function pxResumoTexto(ap, lotes){
+  const kg = n => fmt(+(ssN(n)).toFixed(3)) + ' kg';
+  const out = ['KFood · Ponto X — resumo do relatório'];
+  if(ap && ap.pronta){
+    const t = ap.calc.totais;
+    out.push('', 'Bancada por peso: PDV ' + kg(t.pesoVendidoPDV) + ' · vendido estimado '
+      + kg(t.vendidoEstimado) + ' · faturamento ' + money(t.faturamento)
+      + ' · divergência ' + kg(t.divergenciaNaoJustificada)
+      + ' · perdas ' + kg(t.perdasKg) + ' (custo ' + money(t.custoPerdas)
+      + ', potencial ' + money(t.receitaPotencialPerda) + ')');
+    ap.calc.porProduto.filter(ssMovido).forEach(x => out.push('- ' + x.nome + ': '
+      + kg(x.vendidoEstimado) + ' vendido estimado · ' + money(x.faturamentoAtribuido)
+      + (x.perdas ? ' · perda ' + kg(x.perdas) : '')));
+  } else out.push('', 'Bancada: ' + ((ap && ap.aviso) || 'sem apuração ainda.'));
+  const l = (lotes || []).at(-1);
+  if(l){ const c = pxLoteCalc(l);
+    out.push('', 'Fabricação (último lote): ' + l.source + ' -> ' + l.target + ' · entrou '
+      + kg(c.input / 1000) + ' · pronto ' + kg(c.output / 1000) + ' · perda ' + kg(c.perda / 1000)
+      + ' (' + fmt(+c.perdaPct.toFixed(2)) + '%, ' + money(c.perdaRS) + ')'
+      + (c.size ? ' · ' + c.count + ' pacotes de ' + fmt(c.size) + ' g · sobra ' + fmt(c.sobra)
+          + ' g (' + money(c.sobraRS) + ')' + (c.falta ? ' · faltam ' + fmt(c.falta) + ' g para o próximo' : '') : '')
+      + ' · custo do pronto ' + money(c.custoProntoKg) + '/kg'); }
+  return out.join('\n');
+}
+
+/* Links de envio por CLIQUE (grátis, no navegador): quem aperta o botão e
+   confirma o envio é a pessoa. Envio automático de verdade (sem clique,
+   em horário marcado) exige servidor/API — não é isto, e a tela diz. */
+function pxLinks(texto, numeroWhats){
+  const t = encodeURIComponent(String(texto || ''));
+  let n = String(numeroWhats || '').replace(/\D/g, '');
+  if(n.length === 10 || n.length === 11) n = '55' + n; /* DDD+numero: wa.me pede o pais */
+  return {
+    whatsapp: 'https://wa.me/' + n + '?text=' + t,
+    email: 'mailto:?subject=' + encodeURIComponent('KFood · Ponto X — relatório') + '&body=' + t,
+    telegram: 'https://t.me/share/url?url=' + encodeURIComponent('https://www.kinfor.com.br') + '&text=' + t
+  };
+}
+
+/* ---------------- gráficos SVG próprios (sem CDN) ---------------- */
+
+const PX_CORES = ['#7028D9', '#3524A8', '#A855F7', '#171344', '#C9A7FF', '#4B4766', '#8b5cf6', '#241843'];
+
+function pxBarras(titulo, linhas, vazio){
+  const dados = (linhas || []).filter(x => isFinite(x.valor));
+  if(!dados.length || !dados.some(x => Math.abs(x.valor) > 0))
+    return '<p class="cmv-vazio">' + esc(vazio || 'Sem dados para o gráfico ainda.') + '</p>';
+  const max = Math.max(...dados.map(x => Math.abs(x.valor))), alt = 26, h = dados.length * alt + 8;
+  const barras = dados.map((x, i) => {
+    const w = Math.max(2, Math.abs(x.valor) / max * 330), y = i * alt + 4;
+    return '<text x="0" y="' + (y + 14) + '" font-size="12" fill="#121029">' + esc(String(x.rotulo).slice(0, 26)) + '</text>'
+      + '<rect x="185" y="' + y + '" width="' + w.toFixed(1) + '" height="17" rx="4" fill="' + (x.cor || PX_CORES[i % PX_CORES.length]) + '"><title>'
+      + esc(x.rotulo + ': ' + x.texto) + '</title></rect>'
+      + '<text x="' + (192 + w).toFixed(1) + '" y="' + (y + 14) + '" font-size="12" font-weight="700" fill="#121029">' + esc(x.texto) + '</text>';
+  }).join('');
+  return '<figure class="px-grafico"><figcaption><b>' + esc(titulo) + '</b></figcaption>'
+    + '<svg viewBox="0 0 720 ' + h + '" role="img" aria-label="' + esc(titulo + ': ' + dados.map(x => x.rotulo + ' ' + x.texto).join('; '))
+    + '" style="width:100%;height:auto;background:#F6F4FB;border:1px solid #C9A7FF;border-radius:10px;padding:6px;box-sizing:border-box">'
+    + barras + '</svg></figure>';
+}
+
+function pxComposicao(principalKg, restoKg, rotuloPrincipal){
+  const total = ssN(principalKg) + ssN(restoKg);
+  if(!(total > 0)) return '';
+  const w = ssN(principalKg) / total * 700;
+  const p1 = (ssN(principalKg) / total * 100).toFixed(1).replace('.', ',');
+  const p2 = (ssN(restoKg) / total * 100).toFixed(1).replace('.', ',');
+  return '<figure class="px-grafico"><figcaption><b>Composição do vendido estimado</b> — '
+    + esc(rotuloPrincipal || 'principal') + ' ' + p1 + '% × mix/frutas/acompanhamentos ' + p2 + '%</figcaption>'
+    + '<svg viewBox="0 0 720 58" role="img" aria-label="Composição: principal ' + p1 + ' por cento, acompanhamentos ' + p2 + ' por cento"'
+    + ' style="width:100%;height:auto;background:#F6F4FB;border:1px solid #C9A7FF;border-radius:10px;padding:6px;box-sizing:border-box">'
+    + '<rect x="10" y="8" width="' + w.toFixed(1) + '" height="26" rx="5" fill="#7028D9"><title>Principal ' + fmt(ssN(principalKg)) + ' kg</title></rect>'
+    + '<rect x="' + (10 + w).toFixed(1) + '" y="8" width="' + (700 - w).toFixed(1) + '" height="26" rx="5" fill="#C9A7FF"><title>Mix/frutas ' + fmt(ssN(restoKg)) + ' kg</title></rect>'
+    + '<text x="10" y="52" font-size="12" fill="#121029">Principal ' + fmt(ssN(principalKg)) + ' kg</text>'
+    + '<text x="560" y="52" font-size="12" fill="#121029">Mix/frutas ' + fmt(ssN(restoKg)) + ' kg</text></svg></figure>';
+}
+
+/* ---------------- tela do Ponto X (Relatórios) ---------------- */
+
+let pxLoteIdx = '';
+
+function pxRender(){
+  if(typeof state === 'undefined' || !state || !byId('report')) return;
+  pxSincronizar(state);
+  let panel = byId('pxPanel');
+  if(!panel){ panel = document.createElement('div'); panel.id = 'pxPanel'; byId('report').appendChild(panel); }
+  const d = ssDados();
+  const sessao = ssSessaoDe(d, ssSessaoId) || d.sessoes[d.sessoes.length - 1] || null;
+  const ap = pxApuracao(sessao, d.products, d.config);
+  const lotes = state.lotes || [];
+  const loteI = pxLoteIdx !== '' && lotes[Number(pxLoteIdx)] ? Number(pxLoteIdx) : lotes.length - 1;
+  const lote = lotes[loteI] || null, lc = lote ? pxLoteCalc(lote) : null;
+  const kg = n => fmt(+(ssN(n)).toFixed(3)) + ' kg';
+  const gOuKg = n => Math.abs(ssN(n)) >= 1000 ? fmt(+(ssN(n) / 1000).toFixed(3)) + ' kg' : fmt(ssN(n)) + ' g';
+  const ligado = x => d.products.find(p => p.itemId === x.id);
+
+  let html = '<h2>Ponto X — insumos, bancada, fabricação e pratos ligados</h2>'
+    + '<p>O mesmo cadastro para qualquer negócio — pizzaria, hamburgueria, açaiteria, restaurante com '
+    + 'quantos pratos forem, buffet ou outra loja: o <b>insumo bruto</b> é comprado em Compras, '
+    + '<b>transformado</b> no lote/produção de sempre, vira pacote ou prato que vende e desconta insumo; '
+    + 'e a <b>bancada por peso</b> usa esses mesmos insumos. Nada do jeito atual mudou — isto só agrega a ligação e os relatórios.</p>';
+
+  /* 1. cadastro único */
+  html += '<h3>1 · Cadastro único do insumo (classificar, renomear, pôr na bancada)</h3>'
+    + '<form id="pxForm"><label>Insumo que já existe<select id="pxItem">'
+    + state.items.map((x, i) => '<option value="' + i + '">' + esc(x.name) + ' (' + esc(x.unit) + ')</option>').join('')
+    + '</select></label>'
+    + '<label>Nome (editar mantém id, receitas e histórico)<input id="pxNome" maxlength="80"></label>'
+    + '<label>Classificação<select id="pxTipo">' + Object.entries(PX_TIPOS)
+        .map(([k, v]) => '<option value="' + k + '">' + v + '</option>').join('') + '</select></label>'
+    + '<label class="cmv-check"><input id="pxBancada" type="checkbox"> Usar na bancada por peso / freezer (insumo em kg; custo e estoque vêm daqui)</label>'
+    + '<button>Salvar no cadastro único</button>'
+    + '<small>Exemplos: açaí = principal; leite em pó/granola = mix; banana = fruta; peito de frango, peça de mussarela e farinha = bruto; frango desfiado e mussarela fatiada = preparado; caixa/copo = embalagem. Desmarcar a bancada só tira da bancada — não apaga sessões antigas.</small></form>'
+    + (d.products.some(p => !p.itemId)
+      ? '<form id="pxVinculoForm"><h4>Ligar produto antigo da bancada a um insumo</h4>'
+        + '<label>Produto da bancada<select id="pxVProduto">' + d.products.filter(p => !p.itemId)
+            .map(p => '<option value="' + esc(p.id) + '">' + esc(p.nome) + ' (' + kg(p.estoqueKg) + ' próprios)</option>').join('') + '</select></label>'
+        + '<label>Insumo (passa a mandar em nome, custo e estoque)<select id="pxVItem">' + state.items
+            .filter(x => x.unit === 'g').map(x => '<option value="' + esc(x.id) + '">' + esc(x.name) + ' (' + kg(x.qty / 1000) + ')</option>').join('') + '</select></label>'
+        + '<button>Ligar sem apagar histórico</button>'
+        + '<small>Produto com o mesmo nome do insumo já é ligado sozinho quando isso é seguro; se os dois lados tinham estoque, a escolha é sua, aqui.</small></form>'
+      : '')
+    + cmvTable(['Insumo', 'Classificação', 'Estoque central', 'Custo', 'Bancada'],
+      state.items.map(x => { const p = ligado(x);
+        return '<tr><td><b>' + esc(x.name) + '</b><small> ' + esc(x.id || '') + '</small></td><td>'
+          + esc(PX_TIPOS[x.pxTipo] || '—') + '</td><td>' + (x.unit === 'g' ? kg(x.qty / 1000) : fmt(x.qty) + ' ' + esc(x.unit))
+          + '</td><td>' + ((Number(x.avg) || 0) ? money(x.avg * (x.unit === 'un' ? 1 : 1000)) + '/' + (x.unit === 'g' ? 'kg' : x.unit === 'ml' ? 'L' : 'un') : '—')
+          + '</td><td>' + (p ? (p.ativo === false ? 'ligado, fora da bancada' : 'ligado') : '—') + '</td></tr>'; }))
+    + pxBarras('Estoque central em kg (insumos por peso)',
+      state.items.filter(x => x.unit === 'g' && x.qty > 0).sort((a, b) => b.qty - a.qty).slice(0, 12)
+        .map(x => ({ rotulo: x.name, valor: x.qty / 1000, texto: kg(x.qty / 1000) })),
+      'Sem estoque por peso ainda — registre uma compra em Compras.');
+
+  /* 2. verdade da bancada */
+  html += '<h3>2 · A verdade da bancada por peso</h3>'
+    + '<p class="cmv-vazio"><b>Como a conta fecha:</b> abertura (o que já estava lá) + reposições '
+    + '(baixam o estoque central) − devoluções − pesagem final de cada item − perdas − cortesias '
+    + '= vendido estimado de cada item. A venda do PDV <b>não</b> baixa estoque de novo. '
+    + 'Se o PDV diz um total maior que o principal que saiu do freezer, é porque ele pesa mix e frutas junto — '
+    + 'só a pesagem final individual separa isso.</p>';
+  if(!ap.pronta){
+    html += '<p class="cmv-vazio"><span class="cmv-badge cmv-amarelo">não dá para saber ainda</span> ' + esc(ap.aviso) + '</p>';
+  } else {
+    const c = ap.calc, t = c.totais, linhas = c.porProduto.filter(ssMovido);
+    const principal = linhas.filter(x => x.principal).map(x => x.nome).join(' + ') || 'principal';
+    html += '<div class="metrics">'
+      + [['PDV (total pesado junto)', kg(t.pesoVendidoPDV)], ['Vendido estimado somado', kg(t.vendidoEstimado)],
+         ['Divergência não justificada', kg(t.divergenciaNaoJustificada)],
+         ['Faturamento', money(t.faturamento)], ['Perdas', kg(t.perdasKg) + ' · custo ' + money(t.custoPerdas)],
+         ['Potencial das perdas', money(t.receitaPotencialPerda)]]
+        .map(([k, v]) => '<div>' + k + '<br><b>' + v + '</b></div>').join('') + '</div>'
+      + (Math.abs(t.divergenciaNaoJustificada) > 0.005
+        ? '<p class="cmv-vazio"><span class="cmv-badge cmv-vermelho">divergência</span> A bancada e o PDV não fecham em '
+          + kg(t.divergenciaNaoJustificada) + ' — a composição abaixo é a estimativa da bancada, pendente de conferência (pesagem, perda ou venda sem registro). Não é automaticamente desperdício nem desvio.</p>'
+        : '<p class="cmv-vazio"><span class="cmv-badge cmv-verde">fechou</span> O vendido estimado item a item soma o total do PDV.</p>')
+      + cmvTable(['Item', 'Inicial', 'Reposições', 'Devoluções', 'Final', 'Perdas', 'Vendido estimado', 'R$ atribuído', 'Perda: custo / potencial'],
+        linhas.map(x => '<tr><td><b>' + esc(x.nome) + '</b>' + (x.principal ? ' (principal)' : '') + '</td><td>' + kg(x.inicial)
+          + '</td><td>' + kg(x.reposicoes) + '</td><td>' + kg(x.devolucoes) + '</td><td>' + kg(x.final) + '</td><td>' + kg(x.perdas)
+          + '</td><td><b>' + kg(x.vendidoEstimado) + '</b></td><td><b>' + money(x.faturamentoAtribuido) + '</b></td><td>'
+          + money(x.custoPerda) + ' / ' + money(x.receitaPotencialPerda) + '</td></tr>'))
+      + pxComposicao(t.principalKg, t.acompanhamentosKg, principal)
+      + pxBarras('Vendido estimado por item (kg)', linhas.map(x => ({ rotulo: x.nome, valor: x.vendidoEstimado, texto: kg(x.vendidoEstimado) })))
+      + pxBarras('R$ atribuído por item', linhas.map(x => ({ rotulo: x.nome, valor: x.faturamentoAtribuido, texto: money(x.faturamentoAtribuido) })))
+      + pxBarras('Perdas por item (kg)', linhas.filter(x => x.perdas > 0).map(x => ({ rotulo: x.nome, valor: x.perdas, texto: kg(x.perdas) + ' · ' + money(x.custoPerda), cor: '#8f1d1d' })),
+          'Sem perdas registradas nesta sessão.');
+  }
+
+  /* 3. fabricação */
+  html += '<h3>3 · Fabricação: bruto → pronto → pacotes + sobra</h3>';
+  if(!lote){
+    html += cmvVazio('Nenhum lote ainda. O caminho é o de sempre: compra em Compras, lote em Produção (peso que entrou, peso pronto e tamanho do pacote) — aqui aparecem perda, rendimento, pacotes, sobra, falta e custos.');
+  } else {
+    html += '<label>Lote<select id="pxLotePick">' + lotes.map((l, i) =>
+        '<option value="' + i + '"' + (i === loteI ? ' selected' : '') + '>' + esc((l.batch || '') + ' ' + l.source + ' → ' + l.target) + '</option>').join('')
+      + '</select></label>'
+      + '<p><b>' + esc(lote.source) + ' → ' + esc(lote.target) + '</b> · entrou ' + gOuKg(lc.input)
+      + ' (' + money(lc.custo) + ', ' + money(lc.custoCruKg) + '/kg cru) · pronto ' + gOuKg(lc.output)
+      + ' · ' + (lc.perda >= 0 ? 'perda de produção <b>' + gOuKg(lc.perda) + ' (' + fmt(+lc.perdaPct.toFixed(2)) + '%) = ' + money(lc.perdaRS) + ' do cru</b>'
+                              : 'ganhou peso no preparo: ' + gOuKg(-lc.perda))
+      + ' · rendimento ' + fmt(+lc.rendimentoPct.toFixed(2)) + '% · custo incorporado do pronto <b>' + money(lc.custoProntoKg) + '/kg</b>'
+      + (lc.size ? ' · <b>' + lc.count + ' pacotes de ' + fmt(lc.size) + ' g</b> (' + gOuKg(lc.count * lc.size) + ', '
+          + money(lc.custoPacote) + ' cada) · sobra <b>' + fmt(lc.sobra) + ' g = ' + money(lc.sobraRS) + '</b>'
+          + (lc.falta ? ' · faltam <b>' + fmt(lc.falta) + ' g = ' + money(lc.faltaRS) + '</b> para o ' + (lc.count + 1) + 'º pacote' : ' · fechou exato, sem sobra')
+        : ' · sem porcionamento neste lote (o pronto ficou a granel no estoque)')
+      + '.</p><small>Sobra, falta e pacote são ao custo do PRONTO (custo do que entrou ÷ peso que saiu), não ao do cru. Os pacotes e a sobra já estão no estoque pelo lote de sempre; o bruto restante continua no central.</small>'
+      + pxBarras('Funil da fabricação (kg)', [
+          { rotulo: 'Bruto que entrou', valor: lc.input / 1000, texto: kg(lc.input / 1000), cor: '#171344' },
+          { rotulo: 'Pronto', valor: lc.output / 1000, texto: kg(lc.output / 1000), cor: '#7028D9' },
+          ...(lc.size ? [{ rotulo: 'Em pacotes', valor: lc.count * lc.size / 1000, texto: lc.count + ' × ' + fmt(lc.size) + ' g', cor: '#A855F7' },
+                         { rotulo: 'Sobra', valor: lc.sobra / 1000, texto: fmt(lc.sobra) + ' g', cor: '#C9A7FF' }] : []),
+          ...(lc.perda > 0 ? [{ rotulo: 'Perda de produção', valor: lc.perda / 1000, texto: kg(lc.perda / 1000), cor: '#8f1d1d' }] : [])])
+      + cmvTable(['Lote', 'Entrou', 'Pronto', 'Perda', 'Pacotes', 'Sobra', 'Falta p/ próximo', 'Custo pronto/kg', 'Custo/pacote'],
+        lotes.slice().reverse().slice(0, 15).map(l => { const c = pxLoteCalc(l);
+          return '<tr><td><b>' + esc(l.source) + ' → ' + esc(l.target) + '</b><small> ' + esc(l.batch || '') + '</small></td><td>'
+            + gOuKg(c.input) + '</td><td>' + gOuKg(c.output) + '</td><td>' + gOuKg(c.perda) + ' (' + fmt(+c.perdaPct.toFixed(1)) + '%)<small>'
+            + money(c.perdaRS) + '</small></td><td>' + (c.size ? c.count + ' × ' + fmt(c.size) + ' g' : '—') + '</td><td>'
+            + fmt(c.sobra) + ' g<small>' + money(c.sobraRS) + '</small></td><td>' + (c.falta ? fmt(c.falta) + ' g<small>' + money(c.faltaRS) + '</small>' : '—')
+            + '</td><td>' + money(c.custoProntoKg) + '</td><td>' + (c.size ? money(c.custoPacote) : '—') + '</td></tr>'; }));
+  }
+
+  /* 4. pratos / produtos que descontam insumo */
+  html += '<h3>4 · Pratos e produtos: o que cada um desconta de insumo</h3>'
+    + ((state.recipes || []).length
+      ? cmvTable(['Prato / produto', 'Prontos', 'Insumos por unidade', 'Custo de insumos/un'],
+          state.recipes.map(r => { const c = pxConsumoReceita(r, state.items, 1);
+            return '<tr><td><b>' + esc(r.name) + '</b><small>rende ' + fmt(c.rende) + ' un por produção</small></td><td>' + fmt(r.qty)
+              + '</td><td>' + (c.linhas.map(x => esc(x.nome) + ' ' + fmt(+x.qtyUn.toFixed(3)) + ' ' + esc(x.unit)).join(' · ') || '—')
+              + '</td><td><b>' + money(c.custoUn) + '</b></td></tr>'; }))
+        + '<small>Quem baixa o insumo é a produção (como sempre foi); a venda baixa o pronto. Assim pizza, hambúrguer, marmita ou kit de loja descontam insumo uma vez só, com quantos pratos forem.</small>'
+      : cmvVazio('Nenhum preparo/prato cadastrado ainda.'))
+    + '<h3>5 · Enviar este relatório (você clica, você confirma)</h3>'
+    + '<label>Número de WhatsApp de quem recebe (opcional, com DDD — vazio abre o WhatsApp para escolher o contato)<input id="pxWhats" inputmode="numeric" maxlength="20" placeholder="Ex.: 85 90000-0000"></label>'
+    + '<p><button type="button" id="pxPrint">Imprimir o Ponto X</button> '
+    + '<button type="button" id="pxCsvBtn">Baixar CSV</button> '
+    + '<button type="button" id="pxWhatsBtn">Enviar no WhatsApp</button> '
+    + '<button type="button" id="pxEmailBtn">Enviar por e-mail</button> '
+    + '<button type="button" id="pxTelegramBtn">Enviar no Telegram</button> '
+    + '<button type="button" id="pxShareBtn">Compartilhar / copiar resumo</button></p>'
+    + '<small>Estes botões abrem o WhatsApp, o e-mail ou o Telegram com o resumo já escrito — quem aperta enviar é você, de graça e sem cadastro. Envio <b>automático</b> de verdade (sozinho, em horário marcado, sem ninguém clicar) exige servidor ligado e API oficial; isso não está ligado nesta versão e não vamos fingir que está.</small>';
+
+  panel.innerHTML = html;
+
+  const carregar = () => {
+    const x = state.items[num('pxItem')]; if(!x) return;
+    byId('pxNome').value = x.name;
+    byId('pxTipo').value = PX_TIPOS[x.pxTipo] ? x.pxTipo : 'bruto';
+    const p = ligado(x);
+    byId('pxBancada').checked = !!(p && p.ativo !== false);
+  };
+  if(state.items.length) carregar();
+  byId('pxItem').onchange = carregar;
+  byId('pxForm').onsubmit = e => { e.preventDefault();
+    try{
+      const i = num('pxItem'), nome = val('pxNome'), tipo = val('pxTipo'), bancada = byId('pxBancada').checked;
+      const next = structuredClone(state); pxSincronizar(next);
+      const r = pxClassificar(next, i, { nome, tipo, bancada });
+      next.log.push(new Date().toLocaleString('pt-BR') + ' — Ponto X: ' + r.insumo.name
+        + ' classificado como ' + (PX_TIPOS[tipo] || tipo) + (bancada ? ' e ligado à bancada' : '') + '.');
+      saveNext(next);
+    }catch(err){ alert(err.message); } };
+  const vf = byId('pxVinculoForm');
+  if(vf) vf.onsubmit = e => { e.preventDefault();
+    try{
+      const next = structuredClone(state); pxSincronizar(next);
+      const p = pxVincular(next, val('pxVProduto'), val('pxVItem'));
+      next.log.push(new Date().toLocaleString('pt-BR') + ' — Ponto X: bancada ligada ao insumo ' + p.nome + '.');
+      saveNext(next);
+    }catch(err){ alert(err.message); } };
+  const lp = byId('pxLotePick');
+  if(lp) lp.onchange = () => { pxLoteIdx = lp.value; pxRender(); };
+  byId('pxPrint').onclick = () => printDocument('<h2>KFood · Ponto X</h2>'
+    + panel.innerHTML.replace(/<form[\s\S]*?<\/form>/gi, '').replace(/<button[\s\S]*?<\/button>/gi, '')
+        .replace(/<label>Lote<select[\s\S]*?<\/select><\/label>/i, ''), 'a4', 'KFood — Ponto X');
+  byId('pxCsvBtn').onclick = () => downloadBlob('\ufeff' + pxCSV(ap, lotes),
+    'kfood-ponto-x-' + today() + '.csv', 'text/csv;charset=utf-8');
+  const pxAbrir = qual => window.open(pxLinks(pxResumoTexto(ap, lotes), val('pxWhats'))[qual], '_blank', 'noopener');
+  byId('pxWhatsBtn').onclick = () => pxAbrir('whatsapp');
+  byId('pxEmailBtn').onclick = () => { location.href = pxLinks(pxResumoTexto(ap, lotes), '').email; };
+  byId('pxTelegramBtn').onclick = () => pxAbrir('telegram');
+  byId('pxShareBtn').onclick = async () => {
+    const texto = pxResumoTexto(ap, lotes);
+    try{
+      if(navigator.share){ await navigator.share({ title: 'KFood · Ponto X', text: texto }); return; }
+      await navigator.clipboard.writeText(texto); alert('Resumo copiado. É só colar onde quiser.');
+    }catch(err){ if(err.name !== 'AbortError') alert(texto); }
+  };
+}
+
 try{render()}catch{app.textContent='Abra este arquivo em um navegador que permita salvar dados locais.'}
 
 /* ===== Sincronização KFood × 2kStore (dez/2026) =====
