@@ -1,5 +1,5 @@
 // KFood — service worker simples (cache do app para abrir offline depois da primeira visita).
-const CACHE = 'kfood-v16-etiquetas';
+const CACHE = 'kfood-v17-etiqueta-grade-logo';
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', './index.html', './manifest.webmanifest', './icon.svg'])).then(() => self.skipWaiting()));
 });

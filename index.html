@@ -85,7 +85,7 @@ body.kz-global .kz-engrenagem{display:inline-flex;align-items:center;justify-con
 .kz-painel .kz-chip.kz-suporte{border-color:#603bd1;color:#603bd1}
 .kz-painel .kz-chip.kz-suporte::before{display:none}
 body.kz-denso .bot{height:56px!important;max-width:56px!important}
-body.kz-denso .bot-bubble{max-width:38%}
+body.kz-denso .bot-bubble{max-width:26%}
 body.kzinho-min .bot.kz-pulso{animation:kzPulsoKF .9s ease 2!important}
 @keyframes kzPulsoKF{0%,100%{transform:scale(1)}50%{transform:scale(1.16)}}
 @media(max-width:620px){body.kz-denso .bot-bubble{max-width:60%}}
@@ -2950,10 +2950,10 @@ function pxRender(){
    convencional de 80 mm. */
 /*ET-INICIO*/
 const ET_TAMANHOS = {
-  '50x30':  { w: 50, h: 30, item: 7, dest: 9, linha: 4.2, tipo: 4.8, bc: 2.4, cod: 4.6 },
-  '60x40':  { w: 60, h: 40, item: 9.5, dest: 12, linha: 6.1, tipo: 6.6, bc: 4.2, cod: 6.1 },
-  '100x50': { w: 100, h: 50, item: 12, dest: 15, linha: 7.5, tipo: 8, bc: 6.5, cod: 7.5 },
-  '40x60':  { w: 40, h: 60, item: 9, dest: 11.5, linha: 6, tipo: 6.3, bc: 5, cod: 6 }
+  '50x30':  { w: 50, h: 30, item: 6.5, dest: 8.5, linha: 3.9, tipo: 4.4, bc: 2, cod: 4.2 },
+  '60x40':  { w: 60, h: 40, item: 9, dest: 11.5, linha: 5.6, tipo: 6, bc: 3.4, cod: 5.6 },
+  '100x50': { w: 100, h: 50, item: 11.5, dest: 14.5, linha: 7, tipo: 7.5, bc: 5.5, cod: 7 },
+  '40x60':  { w: 40, h: 60, item: 8.5, dest: 11, linha: 5.5, tipo: 5.8, bc: 4.2, cod: 5.5 }
 };
 const ET_80 = { item: 15, dest: 19, linha: 8.6, tipo: 10, bc: 11, cod: 9 };
 
@@ -3215,26 +3215,259 @@ function etResolver(ref){
 }
 
 /* ---------------- desenho e impressão ---------------- */
+/* Empresa da etiqueta: nome/logo próprios (state.empresa, vai no backup);
+   sem nome próprio, puxa o nome já cadastrado na operação self-service. */
+function etEmpresa(){
+  const e = (typeof state !== 'undefined' && state && state.empresa) || {};
+  let nome = String(e.nome || '').trim();
+  if(!nome){ try{ nome = String(ssDados().config.nome || '').trim(); }catch(err){} }
+  const logo = /^data:image\/(png|jpeg|webp|gif|svg\+xml);/.test(e.logo || '') ? e.logo : '';
+  return { nome, logo };
+}
+function etSalvarEmpresa(mudanca){
+  const next = structuredClone(state);
+  next.empresa = Object.assign({}, next.empresa || {}, mudanca);
+  saveNext(next);
+}
+/* Planilhazinha: cada registro vira uma linha da grade e cada parte
+   (separada por ·) uma célula com borda. Validade é a célula importante:
+   sai invertida, para bater o olho de longe. */
+function etGradeHtml(linhas){
+  if(!linhas.length) return '';
+  const rows = linhas.map(l => { const partes = String(l).split(' · ').filter(Boolean);
+    return partes.length === 2 && partes.every(c => c.length <= 26) ? partes : [String(l)]; });
+  const max = Math.max(...rows.map(r => r.length));
+  return '<table class="et-grade"><tbody>' + rows.map(celulas =>
+    '<tr>' + celulas.map(c => '<td' + (celulas.length < max ? ' colspan="' + max + '"' : '')
+      + (/validade/i.test(c) ? ' class="et-imp"' : '') + '>' + esc(c) + '</td>').join('') + '</tr>'
+  ).join('') + '</tbody></table>';
+}
+/* QR reaproveitado do código da própria casa (2kClick), sem CDN. */
+// Gerador de QR Code (modelo 2, modo byte, correção de erro nível M, versões 1 a 10).
+// Feito sem biblioteca externa, seguindo a norma ISO/IEC 18004. Cabe um endereço de até 213 bytes.
+'use strict';
+const ETQR = (() => {
+  // Por versão (nível M): códigos de correção por bloco e blocos de dados [quantidade, tamanho].
+  const TABELA = [null,
+    [10, [[1, 16]]], [16, [[1, 28]]], [26, [[1, 44]]], [18, [[2, 32]]], [24, [[2, 43]]],
+    [16, [[4, 27]]], [18, [[4, 31]]], [22, [[2, 38], [2, 39]]], [22, [[3, 36], [2, 37]]], [26, [[4, 43], [1, 44]]]];
+  const ALINHAMENTO = [null, [], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34], [6, 22, 38], [6, 24, 42], [6, 26, 46], [6, 28, 50]];
+
+  const bit = (x, i) => ((x >>> i) & 1) !== 0;
+  function mult(x, y) { // multiplicação no corpo GF(256), polinômio 0x11D
+    let z = 0;
+    for (let i = 7; i >= 0; i--) { z = (z << 1) ^ ((z >>> 7) * 0x11d); z ^= ((y >>> i) & 1) * x; }
+    return z;
+  }
+  function divisor(grau) {
+    const r = new Array(grau - 1).fill(0); r.push(1);
+    let raiz = 1;
+    for (let i = 0; i < grau; i++) {
+      for (let j = 0; j < r.length; j++) { r[j] = mult(r[j], raiz); if (j + 1 < r.length) r[j] ^= r[j + 1]; }
+      raiz = mult(raiz, 0x02);
+    }
+    return r;
+  }
+  function resto(dados, div) {
+    const r = div.map(() => 0);
+    for (const b of dados) { const f = b ^ r.shift(); r.push(0); div.forEach((c, i) => { r[i] ^= mult(c, f); }); }
+    return r;
+  }
+
+  function gerar(texto) {
+    const bytes = Array.from(new TextEncoder().encode(String(texto)));
+    let versao = 1;
+    const capacidade = v => TABELA[v][1].reduce((s, [n, t]) => s + n * t, 0);
+    while (versao <= 10 && 4 + (versao < 10 ? 8 : 16) + bytes.length * 8 > capacidade(versao) * 8) versao++;
+    if (versao > 10) throw new Error('Endereço longo demais para o QR Code.');
+    const tam = versao * 4 + 17;
+    const mod = Array.from({ length: tam }, () => new Array(tam).fill(false));
+    const fixo = Array.from({ length: tam }, () => new Array(tam).fill(false));
+    const marcar = (x, y, escuro) => { mod[y][x] = escuro; fixo[y][x] = true; };
+
+    // Padrões de função: sincronismo, localizadores, alinhamento, formato e versão.
+    for (let i = 0; i < tam; i++) { marcar(6, i, i % 2 === 0); marcar(i, 6, i % 2 === 0); }
+    const localizador = (x, y) => {
+      for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
+        const d = Math.max(Math.abs(dx), Math.abs(dy)), xx = x + dx, yy = y + dy;
+        if (xx >= 0 && xx < tam && yy >= 0 && yy < tam) marcar(xx, yy, d !== 2 && d !== 4);
+      }
+    };
+    localizador(3, 3); localizador(tam - 4, 3); localizador(3, tam - 4);
+    const pos = ALINHAMENTO[versao], ult = pos.length - 1;
+    pos.forEach((a, i) => pos.forEach((b, j) => {
+      if ((i === 0 && j === 0) || (i === 0 && j === ult) || (i === ult && j === 0)) return;
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) marcar(a + dx, b + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+    }));
+    const formato = mascara => {
+      const dado = (0 << 3) | mascara; // nível M = 00
+      let r = dado;
+      for (let i = 0; i < 10; i++) r = (r << 1) ^ ((r >>> 9) * 0x537);
+      const b = ((dado << 10) | r) ^ 0x5412;
+      for (let i = 0; i <= 5; i++) marcar(8, i, bit(b, i));
+      marcar(8, 7, bit(b, 6)); marcar(8, 8, bit(b, 7)); marcar(7, 8, bit(b, 8));
+      for (let i = 9; i < 15; i++) marcar(14 - i, 8, bit(b, i));
+      for (let i = 0; i < 8; i++) marcar(tam - 1 - i, 8, bit(b, i));
+      for (let i = 8; i < 15; i++) marcar(8, tam - 15 + i, bit(b, i));
+      marcar(8, tam - 8, true);
+    };
+    formato(0);
+    if (versao >= 7) {
+      let r = versao;
+      for (let i = 0; i < 12; i++) r = (r << 1) ^ ((r >>> 11) * 0x1f25);
+      const b = (versao << 12) | r;
+      for (let i = 0; i < 18; i++) { const a = tam - 11 + (i % 3), c = Math.floor(i / 3); marcar(a, c, bit(b, i)); marcar(c, a, bit(b, i)); }
+    }
+
+    // Dados: modo byte + tamanho + bytes, terminador e preenchimento.
+    const [ecc, grupos] = TABELA[versao], totalDados = capacidade(versao);
+    const bits = [];
+    const por = (v, n) => { for (let i = n - 1; i >= 0; i--) bits.push((v >>> i) & 1); };
+    por(0b0100, 4); por(bytes.length, versao < 10 ? 8 : 16); bytes.forEach(b => por(b, 8));
+    por(0, Math.min(4, totalDados * 8 - bits.length));
+    por(0, (8 - bits.length % 8) % 8);
+    for (let p = 0xec; bits.length < totalDados * 8; p ^= 0xec ^ 0x11) por(p, 8);
+    const cw = [];
+    for (let i = 0; i < bits.length; i += 8) cw.push(bits.slice(i, i + 8).reduce((a, b) => (a << 1) | b, 0));
+
+    // Blocos, correção de erro (Reed-Solomon) e intercalação.
+    const blocos = [], div = divisor(ecc);
+    let k = 0;
+    grupos.forEach(([n, t]) => { for (let i = 0; i < n; i++) { const d = cw.slice(k, k + t); k += t; blocos.push({ d, e: resto(d, div) }); } });
+    const final = [];
+    const maior = Math.max(...blocos.map(b => b.d.length));
+    for (let i = 0; i < maior; i++) blocos.forEach(b => { if (i < b.d.length) final.push(b.d[i]); });
+    for (let i = 0; i < ecc; i++) blocos.forEach(b => final.push(b.e[i]));
+
+    // Desenha os dados em zigue-zague.
+    let i = 0;
+    for (let dir = tam - 1; dir >= 1; dir -= 2) {
+      if (dir === 6) dir = 5;
+      for (let v = 0; v < tam; v++) for (let j = 0; j < 2; j++) {
+        const x = dir - j, subindo = ((dir + 1) & 2) === 0, y = subindo ? tam - 1 - v : v;
+        if (!fixo[y][x] && i < final.length * 8) { mod[y][x] = bit(final[i >>> 3], 7 - (i & 7)); i++; }
+      }
+    }
+
+    // Escolhe a máscara com menor penalidade.
+    const MASCARAS = [(x, y) => (x + y) % 2 === 0, (x, y) => y % 2 === 0, x => x % 3 === 0, (x, y) => (x + y) % 3 === 0,
+      (x, y) => (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0, (x, y) => (x * y) % 2 + (x * y) % 3 === 0,
+      (x, y) => ((x * y) % 2 + (x * y) % 3) % 2 === 0, (x, y) => ((x + y) % 2 + (x * y) % 3) % 2 === 0];
+    const aplicar = m => { for (let y = 0; y < tam; y++) for (let x = 0; x < tam; x++) if (!fixo[y][x] && MASCARAS[m](x, y)) mod[y][x] = !mod[y][x]; };
+    const penalidade = () => {
+      let p = 0;
+      const linhas = [...mod, ...mod[0].map((_, x) => mod.map(l => l[x]))];
+      for (const l of linhas) {
+        let n = 1;
+        for (let x = 1; x <= l.length; x++) {
+          if (x < l.length && l[x] === l[x - 1]) n++;
+          else { if (n >= 5) p += n - 2; n = 1; }
+        }
+        const s = l.map(v => v ? 1 : 0).join('');
+        for (const padrao of ['10111010000', '00001011101']) { let a = s.indexOf(padrao); while (a >= 0) { p += 40; a = s.indexOf(padrao, a + 1); } }
+      }
+      for (let y = 0; y < tam - 1; y++) for (let x = 0; x < tam - 1; x++) { const c = mod[y][x]; if (c === mod[y][x + 1] && c === mod[y + 1][x] && c === mod[y + 1][x + 1]) p += 3; }
+      const escuros = mod.flat().filter(Boolean).length;
+      p += Math.floor(Math.abs(escuros * 20 - tam * tam * 10) / (tam * tam)) * 10;
+      return p;
+    };
+    let melhor = 0, menor = Infinity;
+    for (let m = 0; m < 8; m++) { aplicar(m); formato(m); const p = penalidade(); if (p < menor) { menor = p; melhor = m; } aplicar(m); }
+    aplicar(melhor); formato(melhor);
+    return mod;
+  }
+
+  // SVG com margem de 4 módulos (zona de silêncio exigida pela norma).
+  function svg(texto, { margem = 4, cor = '#000', fundo = '#fff' } = {}) {
+    const m = gerar(texto), t = m.length + margem * 2;
+    let d = '';
+    m.forEach((l, y) => l.forEach((v, x) => { if (v) d += `M${x + margem} ${y + margem}h1v1h-1z`; }));
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${t} ${t}" shape-rendering="crispEdges" role="img" aria-label="QR Code"><rect width="${t}" height="${t}" fill="${fundo}"/><path d="${d}" fill="${cor}"/></svg>`;
+  }
+  // Imagem PNG (data URL) para baixar.
+  function png(texto, px = 1024) {
+    const m = gerar(texto), t = m.length + 8, c = document.createElement('canvas'), e = Math.floor(px / t);
+    c.width = c.height = e * t;
+    const g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#000';
+    m.forEach((l, y) => l.forEach((v, x) => { if (v) g.fillRect((x + 4) * e, (y + 4) * e, e, e); }));
+    return c.toDataURL('image/png');
+  }
+  return { gerar, svg, png };
+})();
+
+
+
+/* Modelos próprios, a partir dos campos que a cozinha usa (RDC 216/2004:
+   nome, preparo/abertura e validade; conservação, lote e responsável como
+   boa prática). Todos valem para adesiva e 80 mm; padrão salvo no aparelho. */
+const ET_MODELOS = {
+  basica: '1 · Básica — peso líquido, produzido, vencimento e código de barras',
+  validade: '2 · Validade — datas, conservação, lote e responsável',
+  cozinha: '3 · Cozinha — tudo da operação, sem preços',
+  custos: '4 · Custos — peso, custo e venda por kg/g e total',
+  completa: '5 · Completa — planilhazinha com tudo',
+  qr: '6 · Completa com QR — tudo + QR com os dados legíveis'
+};
+function etModeloAtual(){
+  try{ const m = localStorage.getItem('kf-et-modelo'); return ET_MODELOS[m] ? m : 'completa'; }
+  catch(e){ return 'completa'; }
+}
+function etFiltrarModelo(et, modelo){
+  const L = et.linhas || [];
+  const data = /validade|fab\.|preparo|produz|aberto|guardado|data|etiquetado|\d{2}\/\d{2}\/\d{4}/i;
+  const preco = /^(custo|venda)/i;
+  let linhas = L;
+  if(modelo === 'basica') linhas = L.filter(l => /validade|fab\.|preparo|produz|aberto|guardado/i.test(l));
+  else if(modelo === 'validade') linhas = L.filter(l => !preco.test(l) && (data.test(l) || /conserva|lote|resp|operador/i.test(l)));
+  else if(modelo === 'cozinha') linhas = L.filter(l => !preco.test(l));
+  else if(modelo === 'custos') linhas = L.filter(l => preco.test(l) || /validade|bruto/i.test(l));
+  if(modelo === 'basica' && !linhas.length) linhas = L.filter(l => data.test(l)).slice(0,1);
+  return Object.assign({}, et, { linhas, modelo });
+}
+function etQrTexto(et){
+  const emp = etEmpresa();
+  let t = ['KFood' + (emp.nome ? ' - ' + emp.nome : ''), et.item, et.tipo,
+    et.destaqueRotulo + ': ' + et.destaque, ...(et.linhas||[]),
+    'Codigo: ' + etCodigoLimpo(et.codigo), 'www.kinfor.com.br'].join('\n');
+  while(new TextEncoder().encode(t).length > 200) t = t.slice(0, -10);
+  return t;
+}
 function etEtiquetaHtml(et, f){
   const fonteItem = et.item.length > 30 ? f.item * 0.72 : et.item.length > 20 ? f.item * 0.85 : f.item;
+  const emp = etEmpresa();
+  const alturaLogo = f.h ? Math.max(4, f.h * 0.10) : 8;
   return '<article class="et">'
-    + '<header><b>KFood</b><span>' + esc(et.tipo) + '</span></header>'
+    + '<header>'
+    + (emp.logo ? '<img class="et-logo" style="max-height:' + alturaLogo.toFixed(1) + 'mm" src="' + emp.logo + '" alt="">' : '')
+    + '<div class="et-empresa">' + (emp.nome ? '<b>' + esc(emp.nome) + '</b>' : '')
+    + ' <small>KFood</small></div>'
+    + '<span>' + esc(et.tipo) + '</span></header>'
     + '<h1 style="font-size:' + fonteItem.toFixed(1) + 'pt">' + esc(et.item) + '</h1>'
-    + '<p class="et-dest"><small>' + esc(et.destaqueRotulo) + '</small> ' + esc(et.destaque) + '</p>'
-    + '<div class="et-linhas">' + et.linhas.map(l => '<p>' + esc(l) + '</p>').join('') + '</div>'
+    + '<p class="et-dest"><small>' + esc(et.destaqueRotulo) + '</small><strong>' + esc(et.destaque) + '</strong></p>'
+    + etGradeHtml(et.linhas)
+    + '<div class="et-codigos">'
+    + (et.modelo === 'qr' ? '<div class="et-qr">' + ETQR.svg(etQrTexto(et)) + '</div>' : '')
     + '<div class="et-bc">' + etSvg39(et.codigo)
-    + '<p>' + esc(etCodigoLimpo(et.codigo)) + ' <span>· © 2026 K’INFOR</span></p></div></article>';
+    + '<p>' + esc(etCodigoLimpo(et.codigo)) + '</p></div></div>'
+    + '<footer>© 2026 K’INFOR · www.kinfor.com.br</footer></article>';
 }
-function etDocumento(et, formato, tamanho, copias){
+function etDocumento(et, formato, tamanho, copias, modelo){
+  et = etFiltrarModelo(et, ET_MODELOS[modelo] ? modelo : etModeloAtual());
   copias = Math.min(500, Math.max(1, Math.round(copias || 1)));
   const adesiva = formato !== '80mm';
   const t = ET_TAMANHOS[tamanho] || ET_TAMANHOS['60x40'];
-  const f = adesiva ? t : ET_80;
+  /* Etiqueta cheia encolhe a letra (nunca corta informação); 80 mm cresce. */
+  const carga = et.linhas.length + (et.modelo === 'qr' ? 4 : 0) + + et.linhas.join('').length / 90;
+  const k = !adesiva ? 1 : (carga >= 7.5 ? .68 : carga >= 6 ? .76 : carga >= 5 ? .85 : carga >= 4 ? .93 : 1) * (t.h <= 30 ? .72 : t.w <= 40 ? .82 : 1) * (et.modelo === 'qr' ? .68 : 1);
+  const base = adesiva ? t : ET_80;
+  const f = Object.assign({}, base, { item: base.item*k, dest: base.dest*Math.max(k,et.modelo==='qr'?.62:.82),
+    linha: base.linha*k, tipo: base.tipo*Math.max(k,et.modelo==='qr'?.65:.85), bc: base.bc*k, cod: base.cod*k });
   const pagina = adesiva
     ? '@page{size:' + t.w + 'mm ' + t.h + 'mm;margin:0}'
     : '@page{size:80mm auto;margin:0}';
   const caixa = adesiva
-    ? 'width:' + t.w + 'mm;height:' + t.h + 'mm;padding:1.2mm 1.8mm;overflow:hidden;page-break-after:always'
+    ? 'width:' + t.w + 'mm;height:' + t.h + 'mm;padding:.8mm 1.4mm;overflow:hidden;page-break-after:always'
     : 'width:72mm;padding:3mm 2mm 4mm;border-bottom:1px dashed #000;page-break-inside:avoid';
   return '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>KFood — etiqueta '
     + esc(etCodigoLimpo(et.codigo)) + '</title><style>' + pagina
@@ -3244,14 +3477,21 @@ function etDocumento(et, formato, tamanho, copias){
     + '.et:last-child{page-break-after:auto}'
     + '.et header{display:flex;justify-content:space-between;align-items:center;gap:2mm;'
     + 'border-bottom:2px solid #000;padding-bottom:.6mm;font-size:' + f.tipo + 'pt}'
-    + '.et header b{letter-spacing:.5px}'
-    + '.et header span{background:#000;color:#fff;font-weight:700;padding:.6mm 1.6mm;text-align:right}'
+    + '.et-logo{max-width:26%;object-fit:contain}'
+    + '.et-empresa{line-height:1.05;min-width:0;flex:1}'
+    + '.et-empresa b{letter-spacing:.3px}'
+    + '.et-empresa small{font-size:.82em;letter-spacing:1px;text-transform:uppercase}'
+    + (adesiva ? '.et header span{background:#000;color:#fff;font-weight:700;padding:.5mm 1.2mm;text-align:right}' : '.et header{flex-wrap:wrap}.et header span{background:#000;color:#fff;font-weight:700;padding:.7mm 1.6mm;text-align:center;flex-basis:100%;margin-top:.8mm;letter-spacing:.5px}')
     + '.et h1{line-height:1.05;margin-top:.8mm;overflow-wrap:break-word}'
-    + '.et-dest{font-size:' + f.dest + 'pt;font-weight:800;line-height:1.1;margin-top:.5mm}'
+    + '.et-dest{display:flex;justify-content:space-between;align-items:center;gap:2mm;border:2px solid #000;padding:.4mm 1.2mm;margin-top:.6mm;line-height:1.05}'
+    + '.et-dest strong{font-size:' + f.dest + 'pt;font-weight:800;white-space:nowrap}'
     + '.et-dest small{font-size:' + f.linha + 'pt;font-weight:700;text-transform:uppercase;letter-spacing:.4px}'
-    + '.et-linhas{margin-top:.7mm;font-size:' + f.linha + 'pt;line-height:1.15}'
-    + '.et-linhas p{overflow-wrap:break-word}'
-    + '.et-bc{margin-top:auto;padding-top:.7mm;text-align:center}'
+    + '.et-grade{width:100%;border-collapse:collapse;margin-top:.8mm;font-size:' + f.linha + 'pt;line-height:1.12}'
+    + '.et-grade td{border:.3mm solid #000;padding:.32mm .7mm;overflow-wrap:break-word;vertical-align:middle}'
+    + '.et-grade td.et-imp{background:#000;color:#fff;font-weight:800}'
+    + '.et-codigos{display:flex;gap:2mm;align-items:flex-end;margin-top:auto;padding-top:.7mm}'
+    + '.et-qr{width:' + (f.h ? Math.max(9,f.h*.23) : 22) + 'mm;flex:none}.et-qr svg{display:block;width:100%;height:auto}'
+    + '.et-bc{flex:1;text-align:center}'
     + '.et-bc svg{display:block;width:100%;height:' + f.bc + 'mm}'
     + '.et-bc p{font-family:"Courier New",monospace;font-weight:700;font-size:' + f.cod + 'pt;letter-spacing:1px}.et-bc p span{letter-spacing:0;font-family:Arial,Helvetica,sans-serif;font-weight:400}'
     + '.et footer{text-align:center;font-size:' + Math.max(6, f.linha - 1.5) + 'pt;margin-top:.6mm}'
@@ -3300,10 +3540,41 @@ function etControleTamanho(){
   const atual = etTamanhoAtual();
   const rotulos = { '50x30': '50 × 30 mm', '60x40': '60 × 40 mm',
     '100x50': '100 × 50 mm', '40x60': '40 × 60 mm (a de sempre)' };
-  return '<label>Tamanho da etiqueta adesiva<select class="et-tamanho">'
+  return '<label>Modelo da etiqueta (adesiva e 80 mm)<select class="et-modelo">'
+    + Object.entries(ET_MODELOS).map(([v,t]) => '<option value="' + v + '"'
+        + (v === etModeloAtual() ? ' selected' : '') + '>' + t + '</option>').join('')
+    + '</select></label>'
+    + '<label>Tamanho da etiqueta adesiva<select class="et-tamanho">'
     + Object.keys(ET_TAMANHOS).map(t => '<option value="' + t + '"'
         + (t === atual ? ' selected' : '') + '>' + rotulos[t] + '</option>').join('')
     + '</select></label>';
+}
+function etEmpresaUI(){
+  const el = byId('etEmpresaPreview');
+  if(!el) return;
+  const emp = etEmpresa();
+  if(byId('etEmpresaNome') && document.activeElement !== byId('etEmpresaNome'))
+    byId('etEmpresaNome').value = (state.empresa && state.empresa.nome) || '';
+  el.innerHTML = (emp.logo ? '<img src="' + emp.logo + '" alt="Logomarca da empresa" style="max-height:56px;max-width:220px;object-fit:contain"> ' : '')
+    + (emp.nome ? '<b>' + esc(emp.nome) + '</b>' : '<small>Nenhuma empresa cadastrada ainda.</small>');
+}
+function etReceberLogo(arquivo){
+  if(!arquivo) return;
+  if(!/^image\//.test(arquivo.type || '')){ alert('Escolha um arquivo de imagem para a logomarca.'); return; }
+  const img = new Image(), url = URL.createObjectURL(arquivo);
+  img.onload = () => {
+    try{
+      const escala = Math.min(1, 480 / img.naturalWidth, 200 / img.naturalHeight);
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(img.naturalWidth * escala));
+      c.height = Math.max(1, Math.round(img.naturalHeight * escala));
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      etSalvarEmpresa({ logo: c.toDataURL('image/png') });
+    }catch(err){ alert('Não consegui guardar a logomarca: ' + err.message); }
+    URL.revokeObjectURL(url);
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); alert('Não consegui ler essa imagem. Tente outra.'); };
+  img.src = url;
 }
 function etRender(){
   const caixa = byId('etListas');
@@ -3332,7 +3603,7 @@ function etRender(){
           + '</ul>' + (pratos.length > 20 ? '<small>Mostrando as 20 produções mais recentes.</small>' : '')
         : '<p>Nenhuma produção de prato registrada ainda.</p>')
     + '</details>';
-  etqRender(); balInjetarFrente(); balStatus(); balMostrarPeso();
+  etqRender(); etEmpresaUI(); balInjetarFrente(); balStatus(); balMostrarPeso();
 }
 if(typeof document !== 'undefined'){
   const estilo = document.createElement('style');
@@ -3345,6 +3616,10 @@ if(typeof document !== 'undefined'){
     catch(err){ alert(err.message); }
   });
   document.addEventListener('change', e => {
+    if(e.target.classList && e.target.classList.contains('et-modelo')){
+      try{ localStorage.setItem('kf-et-modelo', e.target.value); }catch(err){}
+      document.querySelectorAll('.et-modelo').forEach(x => { x.value = e.target.value; }); return;
+    }
     if(!e.target.classList || !e.target.classList.contains('et-tamanho')) return;
     try{ localStorage.setItem('kf-et-tamanho', e.target.value); }catch(err){}
     document.querySelectorAll('.et-tamanho').forEach(s => { s.value = e.target.value; });
@@ -3413,7 +3688,17 @@ function etqRender(){
     listas.parentElement.insertBefore(caixa, listas);
     const pr = etPrefs();
     const tipo = ETQ_TIPOS[pr.tipo] ? pr.tipo : 'bancada';
-    caixa.innerHTML = '<h3>Pesar e etiquetar</h3>'
+    caixa.innerHTML = '<h3>Empresa na etiqueta</h3>'
+      + '<p><small>A logomarca e o nome da empresa saem em toda etiqueta, junto do site da K’infor no rodapé. Sem nome aqui, o KFood puxa o nome já cadastrado na operação self-service.</small></p>'
+      + '<p id="etEmpresaPreview"></p>'
+      + '<label>Nome da empresa<input id="etEmpresaNome" maxlength="80"></label>'
+      + '<label>Logomarca da empresa<input id="etEmpresaLogo" type="file" accept="image/*"></label>'
+      + '<p><button type="button" id="etEmpresaSalvar">Salvar nome da empresa</button> '
+      + '<button type="button" id="etEmpresaRemover">Tirar a logomarca</button></p>'
+      + '<label>Modelo da etiqueta (adesiva e 80 mm)<select class="et-modelo">'
+      + Object.entries(ET_MODELOS).map(([v,t]) => '<option value="' + v + '"' + (v === etModeloAtual() ? ' selected' : '') + '>' + t + '</option>').join('')
+      + '</select></label>'
+      + '<h3>Pesar e etiquetar</h3>'
       + '<p><small>Escolha o produto, diga para onde vai, pese (na balança ligada ou digitando) e '
       + 'imprima. Esta etiqueta é de identificação: não movimenta o estoque — o registro continua '
       + 'nos formulários da bancada e da cozinha, que também pegam o peso da balança.</small></p>'
@@ -3476,6 +3761,9 @@ function etqRender(){
       + 'quem define é a cozinha).</small></p>'
       + '<p id="etqPreview" role="status"></p>'
       + '<p><button type="button" id="etqImprimir">Imprimir a etiqueta</button></p>';
+    byId('etEmpresaSalvar').onclick = () => { try{ etSalvarEmpresa({ nome: val('etEmpresaNome') }); }catch(err){ alert(err.message); } };
+    byId('etEmpresaRemover').onclick = () => { try{ etSalvarEmpresa({ logo: '' }); }catch(err){ alert(err.message); } };
+    byId('etEmpresaLogo').onchange = e => etReceberLogo(e.target.files && e.target.files[0]);
     byId('balConectar').onclick = () => balConectar();
     byId('balDesconectar').onclick = () => balDesconectar(true);
     byId('etqProcurar').onclick = etqProcurar;
