@@ -177,7 +177,7 @@ function makeDashboard(){
  const sum=f=>lots.reduce((a,x)=>a+f(x),0),raw=sum(x=>x.input),loss=sum(x=>Math.max(0,x.input-x.output));
  const purchases=amount('Compra de insumo'),retail=amount('Compra de industrializado');
  const rows=[['Compras de insumos',money(purchases)],['Compras de industrializados',money(retail)],['Compras no geral',money(purchases+retail)],['Peso enviado ao pré-preparo',fmt(raw/1000)+' kg'],['Peso obtido',fmt(sum(x=>x.output)/1000)+' kg'],['Redução de peso no preparo',fmt(loss/1000)+' kg · '+fmt(raw?100*loss/raw:0)+'%'],['Pré-preparos produzidos (custo)',money(sum(x=>x.cost))],['Pratos produzidos (custo dos ingredientes)',money(amount('Produção de prato'))],['Perdas de produtos prontos (custo)',money(amount('Perda de prato'))]];
- byId('periodData').innerHTML='<p>'+start.toLocaleDateString('pt-BR')+' a '+end.toLocaleDateString('pt-BR')+'</p><div class="metrics">'+rows.map(([k,v])=>'<div>'+k+'<br><b>'+v+'</b></div>').join('')+'</div><h3>Pacotes e sobras gerados por lote</h3>'+ (lots.filter(x=>x.size).map(x=>'<p>'+new Date(x.date).toLocaleDateString('pt-BR')+' · '+esc(x.target)+' · '+x.count+' × '+fmt(x.size)+' g · sobra avulsa <b>'+fmt(x.left)+' g</b></p>').join('')||'Sem porcionamento no período.')+'<details><summary>Compras por lançamento</summary>'+movements.filter(x=>x.type.startsWith('Compra')).map(x=>'<p>'+new Date(x.date).toLocaleDateString('pt-BR')+' · '+esc(x.type)+' · '+esc(x.name)+' · '+fmt(x.qty)+' '+esc(x.unit)+' · '+money(x.value)+'</p>').join('')+'</details><small>Compras e custos de pratos registrados a partir desta versão. Os lotes anteriores entram no comparativo de peso e custo de pré-preparo.</small>';acaiReport();cmvRender();
+ byId('periodData').innerHTML='<p>'+start.toLocaleDateString('pt-BR')+' a '+end.toLocaleDateString('pt-BR')+'</p><div class="metrics">'+rows.map(([k,v])=>'<div>'+k+'<br><b>'+v+'</b></div>').join('')+'</div><h3>Pacotes e sobras gerados por lote</h3>'+ (lots.filter(x=>x.size).map(x=>'<p>'+new Date(x.date).toLocaleDateString('pt-BR')+' · '+esc(x.target)+' · '+x.count+' × '+fmt(x.size)+' g · sobra avulsa <b>'+fmt(x.left)+' g</b></p>').join('')||'Sem porcionamento no período.')+'<details><summary>Compras por lançamento</summary>'+movements.filter(x=>x.type.startsWith('Compra')).map(x=>'<p>'+new Date(x.date).toLocaleDateString('pt-BR')+' · '+esc(x.type)+' · '+esc(x.name)+' · '+fmt(x.qty)+' '+esc(x.unit)+' · '+money(x.value)+'</p>').join('')+'</details><small>Compras e custos de pratos registrados a partir desta versão. Os lotes anteriores entram no comparativo de peso e custo de pré-preparo.</small>';acaiReport();cmvRender();ssRender();
 }
 
 function lotView(l){return esc(l.source)+' → '+esc(l.target)+' · '+fmt(l.input)+' g → '+fmt(l.output)+' g · rendimento '+fmt(l.yieldPct)+'% · '+money(l.perKg)+'/kg'}
@@ -795,6 +795,1222 @@ function cmvRender(){
    byId('cmvSimResult').innerHTML='<p><b>'+esc(r.name)+'</b> · hoje: custo '+money(c.total)+' · CMV '+cmvPct(c.cmv)+' · margem '+(c.margem==null?'—':money(c.margem))+'<br>Simulado: insumos '+money(ing)+' + embalagem '+money(c.pack)+' = <b>'+money(total)+'</b> · preço '+(preco?money(preco):'—')+' · <b>CMV '+cmvPct(sim.cmv)+'</b> · ideal '+money(sim.ideal)+' · margem '+(sim.margem==null?'—':money(sim.margem))+' · '+cmvBadge(cmvPapel(sim,r,null))+'</p>';
   }catch(err){alert(err.message)}};
  byId('cmvPrint').onclick=()=>printDocument('<h2>KFood · CMV, perdas e rendimento</h2><p>'+per.start.toLocaleDateString('pt-BR')+' a '+per.end.toLocaleDateString('pt-BR')+'</p>'+byId('cmvReports').innerHTML.replace(/<details>/g,'<details open>'),'a4','KFood — CMV, perdas e rendimento');
+}
+
+
+/* ============================================================================
+   KFood — Self-service por peso (módulo para o teste, 2026-12-10)
+
+   Núcleo AMPLO e configurável: açaí, sorveteria, restaurante por quilo,
+   buffet, granel, saladas etc. O produto principal é só uma marcação no
+   cadastro (flag `principal`); os demais produtos da bancada são os
+   acompanhamentos. Nada aqui é fixo de um nicho.
+
+   Integração (outro agente): colar este arquivo no <script> do index.html e
+   chamar ssRender() dentro de makeDashboard(), ao lado de acaiReport() e
+   cmvRender(). Usa os helpers globais do app: esc, fmt, num, val, byId,
+   money, maskBR, state, saveNext, printDocument, currentUser, today.
+   Dados novos e opcionais em state.self = {config, products, recipientes,
+   sessoes, audit} — dados antigos sem `self` continuam válidos.
+
+   Honestidade do método: a balança do caixa só sabe o peso TOTAL vendido.
+   A composição por ingrediente é ESTIMADA pela pesagem da bancada
+   (abertura + reposições − devoluções/transferências − final − perdas −
+   saídas justificadas). Balança, sensores/IoT e KStore real NÃO estão
+   ligados nesta versão: as vendas entram por CSV ou lançamento manual, e
+   venda NÃO baixa estoque (quem baixa a bancada é a pesagem; quem baixa o
+   estoque central é a reposição) — sem baixa duplicada.
+
+   Denominadores (sempre os mesmos, ditos na tela):
+   - participação, composição g/kg, custo médio do kg vendido e % do
+     principal usam o peso VENDIDO ESTIMADO da bancada;
+   - % de perdas e % de diferença usam o CONSUMO da bancada;
+   - compras usam o CONSUMO médio diário (inclui perdas, é o que sai do
+     estoque central).
+   ========================================================================== */
+
+/* ---------------- núcleo puro (roda também no Node) ---------------- */
+
+function ssN(x){ const n = Number(x); return Number.isFinite(n) ? n : 0; }
+
+/* Peso líquido de uma pesagem: bruto − tara do recipiente. */
+function ssLiquido(bruto, tara){ return ssN(bruto) - ssN(tara); }
+
+function ssSemAcento(s){
+  return String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+
+/* Venda válida para a conferência: canceladas e estornadas ficam de fora. */
+function ssVendaValida(v){
+  const s = ssSemAcento(v && v.status ? v.status : 'valida');
+  return !/(cancel|estorn)/.test(s);
+}
+
+/* "1.521,95" / "1521.95" / "R$ 49,90" -> número. Vazio -> NaN. */
+function ssParseNumeroBR(t){
+  let s = String(t == null ? '' : t).trim().replace(/R\$/gi, '').replace(/\s/g, '');
+  if(!s) return NaN;
+  if(s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+  const n = Number(s);
+  return Number.isFinite(n) ? n : NaN;
+}
+
+/* CSV de vendas do PDV. Colunas: peso_kg;valor;pagamento;status
+   (cabeçalho opcional; separador ; , ou tab; decimal BR ou com ponto).
+   Com separador vírgula o decimal precisa ser ponto — "1,500,74,85" é
+   ambíguo e não tem como adivinhar; o padrão brasileiro (; + vírgula
+   decimal) funciona direto. Canceladas/estornadas são importadas com o
+   status e ignoradas na conferência (ssCalc), não apagadas. */
+function ssParseCSV(texto, precoKg){
+  const linhas = String(texto || '').split(/\r?\n/);
+  const vendas = [], erros = [];
+  let totalLinhas = 0, cab = null, sep = ';';
+  const primeira = linhas.find(l => l.trim()) || '';
+  sep = primeira.includes(';') ? ';' : (primeira.includes('\t') ? '\t' : ',');
+  linhas.forEach((linha, i) => {
+    if(!linha.trim()) return;
+    const cel = linha.split(sep).map(c => c.trim().replace(/^"|"$/g, ''));
+    if(cab === null && /peso/.test(ssSemAcento(linha))){
+      const nomes = cel.map(c => ssSemAcento(c).replace(/[^a-z]/g, ''));
+      const acha = (...chaves) => nomes.findIndex(n => chaves.some(k => n.includes(k)));
+      cab = { peso: acha('peso'), valor: acha('valor', 'total'),
+              pagamento: acha('pagamento', 'forma'), status: acha('status', 'situacao') };
+      if(cab.peso < 0) cab.peso = 0;
+      return;
+    }
+    if(cab === null) cab = { peso: 0, valor: 1, pagamento: 2, status: 3 };
+    totalLinhas++;
+    const peso = ssParseNumeroBR(cel[cab.peso]);
+    if(!Number.isFinite(peso) || peso <= 0){
+      erros.push({ linha: i + 1, motivo: 'peso inválido: "' + (cel[cab.peso] || '') + '"' });
+      return;
+    }
+    let valor = cab.valor >= 0 ? ssParseNumeroBR(cel[cab.valor]) : NaN;
+    if(!Number.isFinite(valor)) valor = peso * ssN(precoKg);
+    vendas.push({
+      peso, valor, desconto: 0,
+      pagamento: (cab.pagamento >= 0 && cel[cab.pagamento]) || 'Não informado',
+      status: (cab.status >= 0 && cel[cab.status]) || 'valida',
+      origem: 'csv'
+    });
+  });
+  return { vendas, erros, totalLinhas,
+           canceladas: vendas.filter(v => !ssVendaValida(v)).length };
+}
+
+/* Apuração de uma sessão de bancada. Função pura: não lê state nem tela.
+   sessao: {aberturas:[{produtoId,liquido}], finais:[...],
+            reposicoes:[{produtoId,kg}], devolucoes:[{produtoId,kg,tipo}],
+            perdas:[{produtoId,kg,motivo}], justificadas:[{produtoId,kg,tipo}],
+            vendas:[{peso,valor,desconto,pagamento,status}]}
+   products: [{id,nome,custoKg,principal,...}]   config: {precoKg,...}
+   Vendido estimado negativo é MANTIDO (e sinalizado em vendidoNegativo):
+   zerar esconderia erro de pesagem. */
+function ssCalc(sessao, products, config){
+  const s = sessao || {}, produtos = products || [], preco = ssN(config && config.precoKg);
+  const soma = (arr, id, campo) => (arr || [])
+    .filter(x => x && x.produtoId === id).reduce((a, x) => a + ssN(x[campo]), 0);
+  const vendas = s.vendas || [];
+  const validas = vendas.filter(ssVendaValida);
+  const pesoVendidoPDV = validas.reduce((a, v) => a + ssN(v.peso), 0);
+  const faturamento = validas.reduce((a, v) => a +
+    (v.valor != null && v.valor !== '' ? ssN(v.valor)
+                                      : ssN(v.peso) * preco - ssN(v.desconto)), 0);
+
+  const porProduto = produtos.map(p => {
+    const inicial = soma(s.aberturas, p.id, 'liquido');
+    const reposicoes = soma(s.reposicoes, p.id, 'kg');
+    const devolucoes = soma(s.devolucoes, p.id, 'kg'); /* devolução + transferência */
+    const final = soma(s.finais, p.id, 'liquido');
+    const consumo = inicial + reposicoes - devolucoes - final;
+    const perdas = soma(s.perdas, p.id, 'kg');
+    const justificadas = soma(s.justificadas, p.id, 'kg');
+    const vendidoEstimado = consumo - perdas - justificadas;
+    const custoKg = ssN(p.custoKg);
+    return {
+      id: p.id, nome: p.nome || '', categoria: p.categoria || '',
+      principal: !!p.principal, custoKg,
+      inicial, reposicoes, devolucoes, final, consumo, perdas, justificadas,
+      vendidoEstimado, vendidoNegativo: vendidoEstimado < -0.0005,
+      perdaPct: consumo > 0 ? perdas / consumo * 100 : 0,
+      custoVendido: vendidoEstimado * custoKg,
+      custoPerda: perdas * custoKg,
+      custoJustificadas: justificadas * custoKg,
+      receitaPotencialPerda: perdas * preco,
+      faturamentoAtribuido: 0, participacao: 0, composicaoGporKg: 0, resultado: 0
+    };
+  });
+
+  const total = campo => porProduto.reduce((a, x) => a + x[campo], 0);
+  const vendidoEstimado = total('vendidoEstimado');
+  porProduto.forEach(x => {
+    if(vendidoEstimado > 0){
+      x.faturamentoAtribuido = faturamento * x.vendidoEstimado / vendidoEstimado;
+      x.participacao = x.vendidoEstimado / vendidoEstimado * 100;
+      x.composicaoGporKg = x.vendidoEstimado / vendidoEstimado * 1000;
+    }
+    x.resultado = x.faturamentoAtribuido - x.custoVendido - x.custoPerda;
+  });
+
+  const consumo = total('consumo'), perdasKg = total('perdas');
+  const justificadasKg = total('justificadas');
+  const custoVendido = total('custoVendido'), custoPerdas = total('custoPerda');
+  const custoJustificadas = total('custoJustificadas');
+  const resultado = faturamento - custoVendido - custoPerdas;
+  const principalKg = porProduto.filter(x => x.principal)
+    .reduce((a, x) => a + x.vendidoEstimado, 0);
+  const acompanhamentosKg = vendidoEstimado - principalKg;
+  const diferenca = consumo - pesoVendidoPDV;
+
+  return {
+    porProduto,
+    totais: {
+      precoKg: preco, consumo, vendidoEstimado, pesoVendidoPDV, faturamento,
+      diferenca, diferencaPct: consumo > 0 ? diferenca / consumo * 100 : 0,
+      divergenciaNaoJustificada: consumo - pesoVendidoPDV - perdasKg - justificadasKg,
+      perdasKg, perdasPct: consumo > 0 ? perdasKg / consumo * 100 : 0,
+      justificadasKg, custoPerdas, custoJustificadas,
+      receitaPotencialPerda: total('receitaPotencialPerda'),
+      custoVendido,
+      /* ingredientes do resultado = vendido + perdas; o custo das saídas
+         justificadas (cortesia etc.) vai à parte, sem sumir da tela */
+      custoIngredientes: custoVendido + custoPerdas,
+      custoTotalIngredientes: custoVendido + custoPerdas + custoJustificadas,
+      resultado, margemPct: faturamento > 0 ? resultado / faturamento * 100 : 0,
+      principalKg,
+      principalPct: vendidoEstimado > 0 ? principalKg / vendidoEstimado * 100 : 0,
+      acompanhamentosKg,
+      acompanhamentosPct: vendidoEstimado > 0 ? acompanhamentosKg / vendidoEstimado * 100 : 0,
+      custoMedioKgVendido: vendidoEstimado > 0 ? custoVendido / vendidoEstimado : 0,
+      vendasValidas: validas.length,
+      vendasCanceladas: vendas.length - validas.length
+    }
+  };
+}
+
+/* Preço para aplicativo/marketplace pelo divisor: as taxas (e a margem
+   desejada) incidem sobre o preço FINAL, não sobre o custo — por isso o
+   custo é dividido por 1 − (taxas + margem)/100, e não acrescido da
+   porcentagem. taxasPct é o TOTAL das taxas (plataforma + outras/impostos);
+   margemPct é opcional. Inválido (custo <= 0, porcentagem negativa ou
+   taxas + margem >= 100%) devolve null — a tela avisa, não inventa preço.
+   liquido = o que sobra depois das taxas (custo + margem). */
+function ssPrecoApp(custo, taxasPct, margemPct){
+  const numero = x => (x == null || x === '' ? 0 : Number(x));
+  const c = numero(custo), taxas = numero(taxasPct), margem = numero(margemPct);
+  if(!Number.isFinite(c) || !Number.isFinite(taxas) || !Number.isFinite(margem)) return null;
+  if(c <= 0 || taxas < 0 || margem < 0 || taxas + margem >= 100) return null;
+  const divisor = 1 - (taxas + margem) / 100;
+  const preco = c / divisor;
+  return {
+    custo: c, taxasPct: taxas, margemPct: margem, divisor, preco,
+    taxasValor: preco * taxas / 100,
+    margemValor: preco * margem / 100,
+    liquido: preco - preco * taxas / 100
+  };
+}
+
+if(typeof module !== 'undefined' && module.exports){
+  module.exports = { ssCalc, ssLiquido, ssParseCSV, ssParseNumeroBR, ssVendaValida, ssPrecoApp };
+}
+
+/* ---------------- constantes e estado da tela ---------------- */
+
+const ssMOTIVOS_PERDA = ['Vencido', 'Deteriorado', 'Derramado', 'Contaminado',
+  'Fruta estragada', 'Sobras', 'Preparo', 'Transporte', 'Descongelamento',
+  'Equipamento', 'Refrigeração', 'Embalagem', 'Erro operacional', 'Outros'];
+const ssTIPOS_JUSTIFICADA = ['Degustação', 'Cortesia', 'Consumo interno', 'Brinde',
+  'Promoção', 'Doação', 'Amostra', 'Transferência'];
+const ssPAGAMENTOS = ['Pix', 'Dinheiro', 'Cartão de crédito', 'Cartão de débito',
+  'Vale / voucher', 'Outro'];
+
+let ssSessaoId = '';
+try{ ssSessaoId = (typeof localStorage !== 'undefined' &&
+  localStorage.getItem('kf-ss-sessao')) || ''; }catch(e){ ssSessaoId = ''; }
+let ssMsg = '';                                   /* recado da última importação */
+let ssSim = { preco: '', perda: '', custo: '' };  /* cenário do simulador */
+let ssApp = { custo: '', plataforma: '', outras: '', margem: '', ativo: false };
+                                                  /* preço p/ aplicativo (só tela) */
+
+function ssId(p){ return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+
+/* Visão com padrões, sem mexer no state (dados antigos sem `self`). */
+function ssDados(){
+  const d = (typeof state !== 'undefined' && state && state.self) || {};
+  return {
+    config: Object.assign({ nome: '', precoKg: 0, despesas: 0, diasCobertura: 7 }, d.config || {}),
+    products: d.products || [], recipientes: d.recipientes || [],
+    sessoes: d.sessoes || [], audit: d.audit || []
+  };
+}
+function ssGarantir(next){
+  next.self = next.self || {};
+  next.self.config = Object.assign({ nome: '', precoKg: 0, despesas: 0, diasCobertura: 7 },
+    next.self.config || {});
+  ['products', 'recipientes', 'sessoes', 'audit'].forEach(k => { next.self[k] = next.self[k] || []; });
+  return next.self;
+}
+
+/* Toda alteração passa por aqui: clone, auditoria (usuário, data/hora,
+   ação, detalhe) e saveNext (que re-renderiza). Erro vira alert claro e
+   nada é gravado. */
+function ssMutar(acao, fn){
+  try{
+    const next = structuredClone(state), d = ssGarantir(next);
+    const detalhe = fn(d, next) || '';
+    d.audit.push({ quando: new Date().toISOString(), usuario: currentUser,
+                   acao, detalhe: String(detalhe) });
+    saveNext(next);
+    return true;
+  }catch(err){ alert(err.message); return false; }
+}
+
+function ssSessaoDe(d, id){ return d.sessoes.find(s => s.id === id) || null; }
+function ssProdutoDe(d, id){ return d.products.find(p => p.id === id) || null; }
+function ssNomeProduto(d, id){ const p = ssProdutoDe(d, id); return p ? p.nome : '(produto removido)'; }
+function ssExigirSessaoAberta(d, id){
+  const s = ssSessaoDe(d, id);
+  if(!s) throw Error('Abra uma sessão de bancada antes de lançar.');
+  if(s.status === 'fechada')
+    throw Error('Sessão fechada/aprovada não aceita lançamento. Só o administrador (usuário 0) reabre.');
+  ['aberturas', 'finais', 'reposicoes', 'devolucoes', 'perdas', 'justificadas', 'vendas']
+    .forEach(k => { s[k] = s[k] || []; });
+  return s;
+}
+function ssExigirKg(kg, rotulo){
+  if(!(kg > 0)) throw Error(rotulo + ': informe um peso maior que zero (digite só números — 20000 vira 20,000 kg).');
+  return kg;
+}
+function ssCarimbo(){ return { quando: new Date().toISOString(), usuario: currentUser }; }
+
+/* ---------------- formatação e peças de tela ---------------- */
+
+function ssKg(n){ return fmt(ssN(n)) + ' kg'; }
+function ssPct(n, dec){
+  return ssN(n).toLocaleString('pt-BR',
+    { minimumFractionDigits: dec == null ? 2 : dec, maximumFractionDigits: dec == null ? 2 : dec }) + '%';
+}
+function ssPctFino(n){
+  return ssN(n).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 4 }) + '%';
+}
+function ssBr(n, dec){
+  return ssN(n) ? ssN(n).toLocaleString('pt-BR',
+    { minimumFractionDigits: dec, maximumFractionDigits: dec }) : '';
+}
+function ssDataBR(iso){
+  if(!iso) return '—';
+  const d = new Date(iso.length === 10 ? iso + 'T12:00:00' : iso);
+  return isNaN(d) ? String(iso) : d.toLocaleDateString('pt-BR');
+}
+function ssQuandoBR(iso){
+  const d = new Date(iso || '');
+  return isNaN(d) ? '—' : d.toLocaleString('pt-BR');
+}
+/* Máscaras sem vírgula: kg com 3 casas (20000 = 20,000), dinheiro com 2
+   (4990 = 49,90). data-br=1 faz o num() do app ler o valor certo. */
+function ssCampoKg(rotulo, id, valor){
+  return '<label>' + rotulo + '<input id="' + id + '" class="ss-kg" type="text" inputmode="numeric" autocomplete="off" data-br="1" placeholder="Ex.: 20000 vira 20,000" value="' + esc(valor || '') + '"></label>';
+}
+function ssCampoMoney(rotulo, id, valor){
+  return '<label>' + rotulo + '<input id="' + id + '" class="ss-money" type="text" inputmode="numeric" autocomplete="off" data-br="1" placeholder="Ex.: 4990 vira 49,90" value="' + esc(valor || '') + '"></label>';
+}
+function ssOpcoes(lista, selecionado){
+  return lista.map(x => '<option' + (x === selecionado ? ' selected' : '') + '>' + esc(x) + '</option>').join('');
+}
+function ssSelectProduto(d, id, rotulo, opcional){
+  const ativos = d.products.filter(p => p.ativo !== false);
+  return '<label>' + (rotulo || 'Produto') + '<select id="' + id + '"' + (opcional ? '' : ' required') + '>'
+    + (opcional ? '<option value="">— sem vínculo —</option>' : '')
+    + ativos.map(p => '<option value="' + esc(p.id) + '">' + esc(p.nome)
+        + (p.principal ? ' (principal)' : '') + '</option>').join('')
+    + '</select></label>';
+}
+function ssTabela(cabecalho, linhas, vazio){
+  if(!linhas.length) return '<p class="ss-vazio">' + esc(vazio || 'Sem lançamentos ainda.') + '</p>';
+  return '<div class="ss-scroll"><table class="ss-tab"><thead><tr>'
+    + cabecalho.map(c => '<th>' + esc(c) + '</th>').join('')
+    + '</tr></thead><tbody>' + linhas.join('') + '</tbody></table></div>';
+}
+function ssMetricas(pares){
+  return '<div class="ss-metricas">' + pares.map(([k, v, nota]) =>
+    '<div>' + esc(k) + '<b>' + v + '</b>' + (nota ? '<small>' + esc(nota) + '</small>' : '') + '</div>').join('') + '</div>';
+}
+function ssMovido(x){
+  return !!(x.inicial || x.reposicoes || x.devolucoes || x.final || x.perdas || x.justificadas);
+}
+
+function ssInjetarCSS(){
+  if(byId('ssEstilo')) return;
+  const st = document.createElement('style');
+  st.id = 'ssEstilo';
+  st.textContent =
+    '#ssPanel{margin-top:18px;border-top:3px solid #7028D9;padding-top:10px;color:#121029}'
+    + '#ssPanel h3{color:#3524A8;margin:16px 0 6px}#ssPanel h4{color:#3524A8;margin:12px 0 4px}'
+    + '#ssPanel details{background:#F6F4FB;border:1px solid #C9A7FF;border-radius:10px;padding:8px 12px;margin:8px 0}'
+    + '#ssPanel summary{cursor:pointer;font-weight:700;color:#3524A8}'
+    + '#ssPanel small{color:#4B4766}'
+    + '.ss-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:6px 0}'
+    + '.ss-tab{border-collapse:collapse;width:100%;min-width:560px;background:#fff;font-size:.92em}'
+    + '.ss-tab th{background:#171344;color:#fff;text-align:left;padding:6px 8px;white-space:nowrap}'
+    + '.ss-tab td{border-bottom:1px solid #E4DEF6;padding:5px 8px;white-space:nowrap}'
+    + '.ss-tab tr:nth-child(even) td{background:#F6F4FB}'
+    + '.ss-tab tr.ss-total td{background:#EAE2FD;font-weight:700}'
+    + '.ss-metricas{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:8px 0}'
+    + '.ss-metricas>div{background:#fff;border:1px solid #C9A7FF;border-left:5px solid #7028D9;border-radius:10px;padding:8px 10px;font-size:.85em;color:#4B4766}'
+    + '.ss-metricas b{display:block;font-size:1.25em;color:#121029;margin-top:2px}'
+    + '.ss-metricas small{display:block}'
+    + '.ss-alerta{border-radius:8px;padding:6px 10px;margin:5px 0;font-size:.92em}'
+    + '.ss-vermelho{background:#FDECEC;border:1px solid #E57373;color:#6D1010}'
+    + '.ss-amarelo{background:#FFF6DE;border:1px solid #E3C565;color:#5C4700}'
+    + '.ss-roxo{background:#EFE9FD;border:1px solid #A855F7;color:#3524A8}'
+    + '.ss-nota{background:#F6F4FB;border-left:5px solid #A855F7;border-radius:8px;padding:8px 12px}'
+    + '.ss-vazio{color:#4B4766}.ss-check{display:flex;gap:8px;align-items:center}'
+    + '.ss-check input{width:auto}#ssPanel textarea{width:100%;min-height:90px;box-sizing:border-box}'
+    + '.ss-neg{color:#B3261E;font-weight:700}';
+  document.head.appendChild(st);
+}
+
+/* ---------------- compras, alertas, painel, simulador ---------------- */
+
+/* Consumo médio diário = consumo da bancada (inclui perdas — é o que sai do
+   estoque central) das sessões FECHADAS, dividido pelos dias distintos.
+   Sem sessão fechada, usa só a sessão atual como 1 dia e diz isso na tela. */
+function ssComprasCalc(d, sessaoAtual){
+  const fechadas = d.sessoes.filter(s => s.status === 'fechada');
+  const base = fechadas.length ? fechadas : (sessaoAtual ? [sessaoAtual] : []);
+  const dias = Math.max(1, new Set(base.map(s => s.data || s.id)).size);
+  const rotulo = fechadas.length
+    ? fechadas.length + ' sessão(ões) fechada(s) em ' + dias + ' dia(s)'
+    : (sessaoAtual ? 'só a sessão atual, contada como 1 dia (ainda não há sessão fechada — é uma primeira leitura, não média)'
+                   : 'sem sessão ainda');
+  const consumoTotal = {};
+  base.forEach(s => ssCalc(s, d.products, d.config).porProduto.forEach(x => {
+    consumoTotal[x.id] = (consumoTotal[x.id] || 0) + x.consumo;
+  }));
+  const cobertura = ssN(d.config.diasCobertura) || 7;
+  const linhas = d.products.filter(p => p.ativo !== false).map(p => {
+    const diario = Math.max(0, (consumoTotal[p.id] || 0) / dias);
+    const prazo = ssN(p.prazoDias), seguranca = ssN(p.segurancaKg), estoque = ssN(p.estoqueKg);
+    const ponto = diario * prazo + seguranca;
+    return {
+      produto: p, diario, estoque, ponto,
+      autonomia: diario > 0 ? estoque / diario : null,
+      /* compra para cobrir o prazo de entrega + os dias de cobertura da
+         configuração, mantendo o estoque de segurança */
+      sugestao: diario > 0 ? Math.max(0, diario * (prazo + cobertura) + seguranca - estoque) : 0
+    };
+  });
+  return { rotulo, dias, cobertura, linhas };
+}
+
+function ssAlertas(d, sessao, calc, compras){
+  const a = [], hoje = today();
+  d.products.filter(p => p.ativo !== false).forEach(p => {
+    if(ssN(p.estoqueKg) < 0)
+      a.push(['vermelho', p.nome + ': estoque central NEGATIVO (' + ssKg(p.estoqueKg) + '). Confira o cadastro.']);
+    else if(ssN(p.minimoKg) > 0 && ssN(p.estoqueKg) <= ssN(p.minimoKg))
+      a.push(['amarelo', p.nome + ': estoque central ' + ssKg(p.estoqueKg) + ', no mínimo ou abaixo (' + ssKg(p.minimoKg) + ').']);
+    if(p.validade){
+      const dias = Math.round((new Date(p.validade + 'T12:00:00') - new Date(hoje + 'T12:00:00')) / 86400000);
+      if(dias < 0) a.push(['vermelho', p.nome + ': validade vencida em ' + ssDataBR(p.validade) + '.']);
+      else if(dias <= 7) a.push(['amarelo', p.nome + ': validade próxima — ' + ssDataBR(p.validade) + ' (' + dias + ' dia(s)).']);
+    }
+    if(!(ssN(p.custoKg) > 0))
+      a.push(['amarelo', p.nome + ': sem custo por kg — custo, margem e resultado ficam incompletos.']);
+  });
+  compras.linhas.forEach(l => {
+    if(l.diario > 0 && l.estoque <= l.ponto && l.sugestao > 0)
+      a.push(['roxo', 'Comprar ' + l.produto.nome + ': estoque ' + ssKg(l.estoque)
+        + ' no ponto de reposição (' + ssKg(l.ponto) + '); sugestão ' + ssKg(l.sugestao)
+        + (l.produto.fornecedor ? ' · ' + l.produto.fornecedor : '') + '.']);
+  });
+  d.sessoes.filter(s => s.status !== 'fechada' && s.data && s.data < hoje).forEach(s =>
+    a.push(['amarelo', 'Fechamento pendente: sessão de ' + ssDataBR(s.data)
+      + (s.bancada ? ' · ' + s.bancada : '') + (s.turno ? ' · ' + s.turno : '') + ' ainda ' + s.status + '.']));
+  if(sessao && calc){
+    calc.porProduto.filter(ssMovido).forEach(x => {
+      const p = ssProdutoDe(d, x.id) || {};
+      if(ssN(p.perdaAceitavelPct) > 0 && x.perdaPct > ssN(p.perdaAceitavelPct))
+        a.push(['vermelho', x.nome + ': perda de ' + ssPct(x.perdaPct) + ' do consumo, acima do aceitável (' + ssPct(p.perdaAceitavelPct) + ').']);
+      if(x.vendidoNegativo)
+        a.push(['vermelho', x.nome + ': vendido estimado NEGATIVO (' + ssKg(x.vendidoEstimado)
+          + ') — perda/justificada maior que o consumo ou pesagem trocada. Confira antes de fechar.']);
+      if(x.consumo < -0.0005)
+        a.push(['vermelho', x.nome + ': consumo negativo (' + ssKg(x.consumo) + ') — peso final maior que abertura + reposições.']);
+    });
+    const t = calc.totais;
+    if((t.consumo || t.pesoVendidoPDV) && Math.abs(t.divergenciaNaoJustificada) > 0.005)
+      a.push(['vermelho', 'Divergência não justificada de ' + ssKg(t.divergenciaNaoJustificada)
+        + ' (consumo − vendido no PDV − perdas − justificadas). Positivo = saiu da bancada sem registro; negativo = vendeu mais do que a bancada explica.']);
+    if(t.consumo > 0 && !t.pesoVendidoPDV)
+      a.push(['amarelo', 'Sessão com consumo e nenhuma venda do PDV lançada/importada ainda.']);
+  }
+  return a;
+}
+
+function ssPainelHtml(d, sessao, calc){
+  const t = calc.totais, linhas = calc.porProduto.filter(ssMovido);
+  const metricas = ssMetricas([
+    ['Consumo da bancada', ssKg(t.consumo), 'abertura + reposições − devoluções − final'],
+    ['Vendido no PDV', ssKg(t.pesoVendidoPDV), t.vendasValidas + ' venda(s) válida(s)'
+      + (t.vendasCanceladas ? ' · ' + t.vendasCanceladas + ' cancelada(s)/estornada(s) fora' : '')],
+    ['Faturamento', money(t.faturamento), 'preço ' + money(t.precoKg) + '/kg'],
+    ['Diferença consumo − PDV', ssKg(t.diferenca), ssPct(t.diferencaPct) + ' do consumo'],
+    ['Divergência não justificada', '<span class="' + (Math.abs(t.divergenciaNaoJustificada) > 0.005 ? 'ss-neg' : '') + '">' + ssKg(t.divergenciaNaoJustificada) + '</span>', 'depois de perdas e justificadas'],
+    ['Perdas', ssKg(t.perdasKg), ssPctFino(t.perdasPct) + ' do consumo · custo ' + money(t.custoPerdas)],
+    ['Receita potencial das perdas', money(t.receitaPotencialPerda), 'se a perda tivesse sido vendida'],
+    ['Saídas justificadas', ssKg(t.justificadasKg), 'custo ' + money(t.custoJustificadas) + ' (fora do resultado)'],
+    ['Custo dos ingredientes vendidos', money(t.custoVendido), 'custo médio ' + money(t.custoMedioKgVendido) + '/kg vendido estimado'],
+    ['Custo de ingredientes (vendido + perdas)', money(t.custoIngredientes), 'com justificadas: ' + money(t.custoTotalIngredientes)],
+    ['Resultado após insumos', money(t.resultado), 'faturamento − vendido − perdas'],
+    ['Margem após insumos', ssPct(t.margemPct), 'antes de equipe, aluguel, taxas e impostos'],
+    ['Produto principal', ssKg(t.principalKg), ssPct(t.principalPct) + ' do vendido estimado'],
+    ['Acompanhamentos', ssKg(t.acompanhamentosKg), ssPct(t.acompanhamentosPct) + ' do vendido estimado']
+  ]);
+  const tabela = ssTabela(
+    ['Ingrediente', 'Abertura', 'Reposições', 'Devol./transf.', 'Final', 'Consumo',
+     'Perdas', 'Justificadas', 'Vendido estimado', 'Participação', 'g por kg',
+     'Custo/kg', 'Custo vendido', 'Custo da perda', 'Receita potencial da perda', 'Faturamento atribuído'],
+    linhas.map(x => '<tr><td><b>' + esc(x.nome) + '</b>' + (x.principal ? ' (principal)' : '')
+      + (x.categoria ? '<small> ' + esc(x.categoria) + '</small>' : '') + '</td>'
+      + '<td>' + ssKg(x.inicial) + '</td><td>' + ssKg(x.reposicoes) + '</td>'
+      + '<td>' + ssKg(x.devolucoes) + '</td><td>' + ssKg(x.final) + '</td>'
+      + '<td><b>' + ssKg(x.consumo) + '</b></td>'
+      + '<td>' + ssKg(x.perdas) + ' <small>(' + ssPct(x.perdaPct) + ')</small></td>'
+      + '<td>' + ssKg(x.justificadas) + '</td>'
+      + '<td class="' + (x.vendidoNegativo ? 'ss-neg' : '') + '"><b>' + ssKg(x.vendidoEstimado) + '</b>'
+      + (x.vendidoNegativo ? ' ⚠' : '') + '</td>'
+      + '<td>' + ssPct(x.participacao) + '</td><td>' + fmt(Math.round(x.composicaoGporKg)) + ' g</td>'
+      + '<td>' + (x.custoKg ? money(x.custoKg) : '—') + '</td>'
+      + '<td>' + money(x.custoVendido) + '</td><td>' + money(x.custoPerda) + '</td>'
+      + '<td>' + money(x.receitaPotencialPerda) + '</td>'
+      + '<td>' + money(x.faturamentoAtribuido) + '</td></tr>')
+    .concat(linhas.length ? ['<tr class="ss-total"><td>Total</td><td></td><td></td><td></td><td></td>'
+      + '<td>' + ssKg(t.consumo) + '</td><td>' + ssKg(t.perdasKg) + '</td><td>' + ssKg(t.justificadasKg) + '</td>'
+      + '<td>' + ssKg(t.vendidoEstimado) + '</td><td>' + (t.vendidoEstimado > 0 ? '100%' : '—') + '</td><td></td><td></td>'
+      + '<td>' + money(t.custoVendido) + '</td><td>' + money(t.custoPerdas) + '</td>'
+      + '<td>' + money(t.receitaPotencialPerda) + '</td><td>' + money(t.faturamento) + '</td></tr>'] : []),
+    'Nenhuma pesagem nesta sessão ainda. Pese a abertura da bancada para começar.');
+  return '<h3>Painel da sessão</h3>' + metricas + tabela
+    + '<small>Participação, g por kg e faturamento atribuído são proporcionais ao peso '
+    + 'vendido ESTIMADO de cada ingrediente — a balança do caixa só conhece o peso total. '
+    + '% de perda de cada linha é sobre o consumo daquele ingrediente.</small>';
+}
+
+function ssSimuladorHtml(d, calc){
+  const t = calc.totais;
+  const peso = t.pesoVendidoPDV > 0 ? t.pesoVendidoPDV : t.vendidoEstimado;
+  const basePeso = t.pesoVendidoPDV > 0 ? 'peso vendido no PDV' : 'peso vendido estimado da bancada';
+  let corpo = '<p class="ss-vazio">Lance as pesagens e as vendas da sessão para simular preço.</p>';
+  if(peso > 0){
+    const perdaPct = ssSim.perda === '' ? null : ssN(ssSim.perda);
+    const perdaKg = perdaPct == null ? t.perdasKg : t.consumo * perdaPct / 100;
+    const custoKgPerda = t.perdasKg > 0 ? t.custoPerdas / t.perdasKg : t.custoMedioKgVendido;
+    const custoTotal = (t.custoVendido + perdaKg * custoKgPerda) * (1 + ssN(ssSim.custo) / 100);
+    const precos = [39.90, 44.90, 49.90, 54.90, 59.90, 64.90, 69.90];
+    const custom = ssN(ssSim.preco);
+    if(custom > 0 && !precos.some(p => Math.abs(p - custom) < 0.001)) precos.push(custom);
+    precos.sort((x, y) => x - y);
+    corpo = '<small>Base: ' + ssKg(peso) + ' (' + basePeso + '), custos da sessão de '
+      + money(custoTotal) + ' (vendido + perda de ' + ssKg(perdaKg)
+      + (ssN(ssSim.custo) ? ', custo ' + (ssN(ssSim.custo) > 0 ? '+' : '') + ssPct(ssSim.custo, 1) : '')
+      + '). Preço maior não garante o mesmo peso vendido — é cenário, não promessa.</small>'
+      + ssTabela(['Preço/kg', 'Faturamento', 'Custo de ingredientes', 'Resultado após insumos', 'Margem'],
+        precos.map(p => {
+          const fat = peso * p, res = fat - custoTotal;
+          return '<tr' + (Math.abs(p - t.precoKg) < 0.001 ? ' class="ss-total"' : '') + '><td><b>'
+            + money(p) + '</b>' + (Math.abs(p - t.precoKg) < 0.001 ? ' (atual)' : '')
+            + (custom > 0 && Math.abs(p - custom) < 0.001 ? ' (seu preço)' : '') + '</td>'
+            + '<td>' + money(fat) + '</td><td>' + money(custoTotal) + '</td>'
+            + '<td><b>' + money(res) + '</b></td><td>' + (fat > 0 ? ssPct(res / fat * 100) : '—') + '</td></tr>';
+        }));
+    const despesas = ssN(d.config.despesas);
+    const contribuicao = t.precoKg - custoTotal / peso;
+    corpo += '<h4>Ponto de equilíbrio</h4>' + (!despesas
+      ? '<p class="ss-vazio">Informe as despesas do período na configuração (equipe, aluguel, energia, taxas…) para ver quantos kg pagam a conta.</p>'
+      : contribuicao <= 0
+        ? '<p class="ss-alerta ss-vermelho">Ao preço atual o kg não sobra nada depois dos ingredientes — não há ponto de equilíbrio sem subir preço ou baixar custo/perda.</p>'
+        : '<p>Despesas do período: <b>' + money(despesas) + '</b> · sobra por kg depois dos ingredientes: <b>'
+          + money(contribuicao) + '</b> · equilíbrio: <b>' + ssKg(despesas / contribuicao)
+          + '</b> vendidos no período (' + money(despesas / contribuicao * t.precoKg)
+          + ' de faturamento), no preço e no custo desta sessão.</p>');
+  }
+  return '<details><summary>Simulador de preço, perda e custo</summary>'
+    + ssCampoMoney('Seu preço por kg (opcional)', 'ssSimPreco', ssSim.preco === '' ? '' : ssBr(ssSim.preco, 2))
+    + '<label>Perda do cenário % do consumo (vazio = perda real)<input id="ssSimPerda" type="number" min="0" max="90" step="0.1" value="' + esc(ssSim.perda) + '"></label>'
+    + '<label>Custo dos ingredientes +/− %<input id="ssSimCusto" type="number" min="-90" max="300" step="1" value="' + esc(ssSim.custo) + '"></label>'
+    + '<button type="button" id="ssSimBtn">Recalcular cenário</button> '
+    + '<button type="button" id="ssSimLimpar">Voltar ao real</button>' + corpo + '</details>';
+}
+
+/* Genérico para qualquer aplicativo/marketplace: quem informa as taxas é a
+   loja (cada contrato é um contrato). Nada é gravado — é conta de tela. */
+function ssPrecoAppHtml(d, calc){
+  const sugestao = calc.totais.custoMedioKgVendido;
+  const custoCampo = ssApp.ativo ? ssApp.custo : (sugestao > 0 ? sugestao : '');
+  let corpo = '';
+  if(ssApp.ativo){
+    const plataforma = ssN(ssApp.plataforma), outras = ssN(ssApp.outras);
+    const r = ssPrecoApp(ssApp.custo, plataforma + outras, ssApp.margem);
+    if(!r){
+      corpo = '<p class="ss-alerta ss-vermelho">Não dá para calcular assim: o custo precisa ser '
+        + 'maior que zero, nenhuma porcentagem pode ser negativa e taxas + margem têm de ficar '
+        + 'abaixo de 100% do preço final (aqui somam '
+        + ssPct(plataforma + outras + ssN(ssApp.margem), 1) + ').</p>';
+    } else {
+      corpo = ssMetricas([
+        ['Preço no aplicativo', money(r.preco), 'custo ÷ ' + r.divisor.toLocaleString('pt-BR',
+          { minimumFractionDigits: 2, maximumFractionDigits: 4 })],
+        ['Taxas', money(r.taxasValor), ssPct(r.taxasPct, 1) + ' do preço final · plataforma '
+          + money(r.preco * plataforma / 100) + ' + outras/impostos ' + money(r.preco * outras / 100)],
+        ['Margem desejada', money(r.margemValor), ssPct(r.margemPct, 1) + ' do preço final'],
+        ['Líquido depois das taxas', money(r.liquido), 'o custo de ' + money(r.custo)
+          + (r.margemPct ? ' mais a margem' : ', sem margem')]
+      ])
+      + '<h4>O mesmo item com outras taxas totais</h4>'
+      + '<small>Mesmo custo e mesma margem desejada; muda só o total das taxas '
+      + '(plataforma + outras/impostos juntos), para comparar contratos.</small>'
+      + ssTabela(['Taxas totais', 'Preço no aplicativo', 'Taxas', 'Margem', 'Líquido depois das taxas'],
+        [0, 10, 15, 20, 25, 30].map(pct => {
+          const x = ssPrecoApp(r.custo, pct, r.margemPct);
+          if(!x) return '<tr><td><b>' + ssPct(pct, 0) + '</b></td>'
+            + '<td colspan="4">taxas + margem chegam a 100% — sem preço possível</td></tr>';
+          return '<tr' + (Math.abs(pct - r.taxasPct) < 0.001 ? ' class="ss-total"' : '') + '><td><b>'
+            + ssPct(pct, 0) + '</b>' + (Math.abs(pct - r.taxasPct) < 0.001 ? ' (suas taxas)' : '') + '</td>'
+            + '<td><b>' + money(x.preco) + '</b></td><td>' + money(x.taxasValor) + '</td>'
+            + '<td>' + money(x.margemValor) + '</td><td>' + money(x.liquido) + '</td></tr>';
+        }));
+    }
+  }
+  return '<details><summary>Preço para aplicativo/marketplace</summary>'
+    + '<p class="ss-nota">A taxa é cobrada sobre o <b>preço final</b>, então não basta somar a '
+    + 'porcentagem ao custo: o preço certo é <b>custo ÷ (1 − taxas − margem)</b>. Vale para '
+    + 'qualquer aplicativo ou marketplace — informe as taxas do seu contrato.</p>'
+    + ssCampoMoney('Custo total do item (R$)', 'ssAppCusto',
+        custoCampo === '' ? '' : ssBr(custoCampo, 2))
+    + (sugestao > 0
+      ? '<small>Sugestão da sessão: ' + money(sugestao) + ', o custo médio dos ingredientes por kg '
+        + 'vendido estimado desta sessão. É só ponto de partida — não inclui perdas, embalagem nem '
+        + 'equipe, e item de outro peso pede o custo na proporção dele, mais a embalagem e os '
+        + 'demais custos que você quer recuperar.</small>'
+      : '<small>Ingredientes do item, embalagem e os demais custos que você quer recuperar. '
+        + 'Com pesagens na sessão, este campo ganha a sugestão do custo médio por kg.</small>')
+    + '<label>Taxa da plataforma %<input id="ssAppPlataforma" type="number" min="0" max="99" step="0.1" value="' + esc(ssApp.plataforma) + '"></label>'
+    + '<label>Outras taxas e impostos % (opcional)<input id="ssAppOutras" type="number" min="0" max="99" step="0.1" value="' + esc(ssApp.outras) + '"></label>'
+    + '<label>Margem desejada % do preço final (opcional)<input id="ssAppMargem" type="number" min="0" max="99" step="0.1" value="' + esc(ssApp.margem) + '"></label>'
+    + '<button type="button" id="ssAppBtn">Calcular preço</button> '
+    + '<button type="button" id="ssAppLimpar">Limpar</button>' + corpo + '</details>';
+}
+
+/* Curva ABC: A = itens que somam os primeiros ~80%, B até ~95%, C o resto. */
+function ssABC(linhas, campo, formato){
+  const ordenadas = linhas.filter(x => x[campo] > 0).slice().sort((x, y) => y[campo] - x[campo]);
+  const soma = ordenadas.reduce((a, x) => a + x[campo], 0);
+  let acumulado = 0;
+  return ssTabela(['Ingrediente', 'Valor', '%', '% acumulado', 'Classe'],
+    ordenadas.map(x => {
+      const antes = soma ? acumulado / soma * 100 : 0;
+      acumulado += x[campo];
+      return '<tr><td><b>' + esc(x.nome) + '</b></td><td>' + formato(x[campo]) + '</td>'
+        + '<td>' + ssPct(soma ? x[campo] / soma * 100 : 0) + '</td>'
+        + '<td>' + ssPct(soma ? acumulado / soma * 100 : 0) + '</td>'
+        + '<td><b>' + (antes < 80 ? 'A' : antes < 95 ? 'B' : 'C') + '</b></td></tr>';
+    }), 'Sem movimento para a curva ainda.');
+}
+
+function ssAgrupar(movimentos, chave, d){
+  const mapa = {};
+  (movimentos || []).forEach(m => {
+    const k = m[chave] || 'Não informado';
+    const p = ssProdutoDe(d, m.produtoId);
+    mapa[k] = mapa[k] || { nome: k, kg: 0, custo: 0, n: 0 };
+    mapa[k].kg += ssN(m.kg); mapa[k].custo += ssN(m.kg) * ssN(p && p.custoKg); mapa[k].n++;
+  });
+  return Object.values(mapa).sort((x, y) => y.kg - x.kg);
+}
+
+function ssRelatoriosHtml(d, sessao, calc, compras){
+  const t = calc.totais, linhas = calc.porProduto.filter(ssMovido);
+  const pesagens = (arr, rotulo) => (arr || []).map(m => '<tr><td>' + rotulo + '</td><td><b>'
+    + esc(ssNomeProduto(d, m.produtoId)) + '</b></td><td>' + ssKg(m.bruto) + '</td><td>' + ssKg(m.tara)
+    + '</td><td><b>' + ssKg(m.liquido) + '</b></td><td>' + esc(m.recipiente || '—') + '</td>'
+    + '<td>' + ssQuandoBR(m.quando) + ' · usuário ' + esc(m.usuario || '—') + '</td></tr>');
+  const rel = (titulo, corpo) => '<details><summary>' + esc(titulo) + '</summary>' + corpo + '</details>';
+
+  return '<h3>Relatórios da sessão</h3>'
+    + rel('Abertura e fechamento (pesagens)',
+        ssTabela(['Momento', 'Ingrediente', 'Bruto', 'Tara', 'Líquido', 'Recipiente', 'Quando · quem'],
+          pesagens(sessao.aberturas, 'Abertura').concat(pesagens(sessao.finais, 'Final')),
+          'Nenhuma pesagem lançada.'))
+    + rel('Reposições, devoluções e transferências',
+        ssTabela(['Movimento', 'Ingrediente', 'Peso', 'Lote / validade / observação', 'Quando · quem'],
+          (sessao.reposicoes || []).map(m => '<tr><td>Reposição</td><td><b>' + esc(ssNomeProduto(d, m.produtoId))
+            + '</b></td><td>' + ssKg(m.kg) + '</td><td>' + esc([m.lote, m.validade ? 'val. ' + ssDataBR(m.validade) : ''].filter(Boolean).join(' · ') || '—')
+            + '</td><td>' + ssQuandoBR(m.quando) + ' · usuário ' + esc(m.usuario || '—') + '</td></tr>')
+          .concat((sessao.devolucoes || []).map(m => '<tr><td>' + esc(m.tipo || 'Devolução') + '</td><td><b>'
+            + esc(ssNomeProduto(d, m.produtoId)) + '</b></td><td>' + ssKg(m.kg) + '</td><td>' + esc(m.obs || '—')
+            + '</td><td>' + ssQuandoBR(m.quando) + ' · usuário ' + esc(m.usuario || '—') + '</td></tr>')),
+          'Nenhuma reposição ou devolução.'))
+    + rel('Consumo por ingrediente',
+        ssTabela(['Ingrediente', 'Consumo', 'Vendido estimado', 'Perdas', 'Justificadas'],
+          linhas.map(x => '<tr><td><b>' + esc(x.nome) + '</b></td><td>' + ssKg(x.consumo) + '</td><td>'
+            + ssKg(x.vendidoEstimado) + '</td><td>' + ssKg(x.perdas) + '</td><td>' + ssKg(x.justificadas) + '</td></tr>')))
+    + rel('Perdas por motivo',
+        ssTabela(['Motivo', 'Peso', 'Custo da perda', 'Receita potencial', 'Lançamentos'],
+          ssAgrupar(sessao.perdas, 'motivo', d).map(g => '<tr><td><b>' + esc(g.nome) + '</b></td><td>'
+            + ssKg(g.kg) + '</td><td>' + money(g.custo) + '</td><td>' + money(g.kg * t.precoKg)
+            + '</td><td>' + g.n + '</td></tr>'), 'Nenhuma perda lançada.')
+        + ((sessao.perdas || []).length ? '<small>' + (sessao.perdas || []).map(m =>
+            esc(ssNomeProduto(d, m.produtoId)) + ' ' + ssKg(m.kg) + ' · ' + esc(m.motivo || '')
+            + (m.obs ? ' · ' + esc(m.obs) : '')).join('<br>') + '</small>' : ''))
+    + rel('Divergências (bancada × PDV)',
+        ssMetricas([
+          ['Consumo da bancada', ssKg(t.consumo)],
+          ['Vendido no PDV', ssKg(t.pesoVendidoPDV)],
+          ['Diferença', ssKg(t.diferenca), ssPct(t.diferencaPct) + ' do consumo'],
+          ['Perdas + justificadas', ssKg(t.perdasKg + t.justificadasKg)],
+          ['Divergência não justificada', ssKg(t.divergenciaNaoJustificada),
+           t.consumo ? ssPct(t.divergenciaNaoJustificada / t.consumo * 100) + ' do consumo' : '']
+        ])
+        + '<small>A divergência é do TOTAL: o PDV só conhece o peso da tigela/prato, não o '
+        + 'ingrediente. Por ingrediente, o sinal de erro é vendido estimado negativo ou perda '
+        + 'acima do aceitável (nos alertas).</small>')
+    + rel('Cortesias, degustações e consumo interno',
+        ssTabela(['Tipo', 'Peso', 'Custo', 'Lançamentos'],
+          ssAgrupar(sessao.justificadas, 'tipo', d).map(g => '<tr><td><b>' + esc(g.nome) + '</b></td><td>'
+            + ssKg(g.kg) + '</td><td>' + money(g.custo) + '</td><td>' + g.n + '</td></tr>'),
+          'Nenhuma saída justificada.'))
+    + rel('Rentabilidade por ingrediente',
+        ssTabela(['Ingrediente', 'Faturamento atribuído', 'Custo vendido', 'Custo da perda', 'Resultado', 'Margem'],
+          linhas.map(x => '<tr><td><b>' + esc(x.nome) + '</b></td><td>' + money(x.faturamentoAtribuido)
+            + '</td><td>' + money(x.custoVendido) + '</td><td>' + money(x.custoPerda) + '</td><td><b>'
+            + money(x.resultado) + '</b></td><td>' + (x.faturamentoAtribuido > 0 ? ssPct(x.resultado / x.faturamentoAtribuido * 100) : '—')
+            + '</td></tr>'))
+        + '<small>Faturamento atribuído é proporcional ao peso — ingrediente caro por kg aparece '
+        + 'com margem menor mesmo vendendo bem. É régua de mix e de compra, não lucro isolado.</small>')
+    + rel('Curva ABC — consumo, custo e perdas',
+        '<h4>Consumo</h4>' + ssABC(linhas, 'consumo', ssKg)
+        + '<h4>Custo do vendido</h4>' + ssABC(linhas, 'custoVendido', money)
+        + '<h4>Perdas (kg)</h4>' + ssABC(linhas, 'perdas', ssKg))
+    + rel('Participação e composição do kg vendido',
+        ssTabela(['Ingrediente', 'Vendido estimado', 'Participação', 'Gramas por kg vendido'],
+          linhas.slice().sort((x, y) => y.vendidoEstimado - x.vendidoEstimado).map(x =>
+            '<tr><td><b>' + esc(x.nome) + '</b>' + (x.principal ? ' (principal)' : '') + '</td><td>'
+            + ssKg(x.vendidoEstimado) + '</td><td>' + ssPct(x.participacao) + '</td><td>'
+            + fmt(Math.round(x.composicaoGporKg)) + ' g</td></tr>')))
+    + rel('Compras e reposição do estoque central', ssComprasHtml(compras))
+    + rel('Auditoria (últimas 100 alterações)',
+        ssTabela(['Quando', 'Usuário', 'Ação', 'Detalhe'],
+          d.audit.slice(-100).reverse().map(x => '<tr><td>' + ssQuandoBR(x.quando) + '</td><td>'
+            + esc(x.usuario || '—') + '</td><td><b>' + esc(x.acao) + '</b></td><td style="white-space:normal">'
+            + esc(x.detalhe || '') + '</td></tr>'), 'Nenhuma alteração registrada ainda.'));
+}
+
+function ssComprasHtml(compras){
+  return '<small>Base do consumo médio: ' + esc(compras.rotulo)
+    + '. Consumo inclui perdas (é o que sai do estoque central). Ponto de reposição = '
+    + 'consumo diário × prazo de entrega + segurança; sugestão cobre o prazo + '
+    + compras.cobertura + ' dia(s) de cobertura, mantendo a segurança.</small>'
+    + ssTabela(['Produto', 'Estoque central', 'Consumo/dia', 'Autonomia', 'Ponto de reposição', 'Sugestão de compra', 'Fornecedor'],
+      compras.linhas.map(l => '<tr><td><b>' + esc(l.produto.nome) + '</b></td><td>' + ssKg(l.estoque)
+        + '</td><td>' + (l.diario ? ssKg(l.diario) : '—') + '</td><td>'
+        + (l.autonomia == null ? '—' : fmt(Math.round(l.autonomia * 10) / 10) + ' dia(s)') + '</td><td>'
+        + ssKg(l.ponto) + '</td><td><b>' + (l.sugestao ? ssKg(l.sugestao) : '—') + '</b></td><td>'
+        + esc(l.produto.fornecedor || '—') + '</td></tr>'),
+      'Cadastre os produtos da bancada para ver as compras.');
+}
+
+/* ---------------- CSV e impressão ---------------- */
+
+function ssCsvNumero(n, dec){ return ssN(n).toFixed(dec).replace('.', ','); }
+function ssCsvTexto(s){ return '"' + String(s == null ? '' : s).replace(/"/g, '""') + '"'; }
+
+function ssExportarCSV(d, sessao, calc){
+  const t = calc.totais;
+  const linhas = [
+    ['Self-service por peso', d.config.nome || '', ssDataBR(sessao.data), sessao.loja || '',
+     sessao.bancada || '', sessao.turno || '', sessao.status].map(ssCsvTexto).join(';'),
+    ['Ingrediente', 'Principal', 'Abertura kg', 'Reposicoes kg', 'Devolucoes kg', 'Final kg',
+     'Consumo kg', 'Perdas kg', 'Justificadas kg', 'Vendido estimado kg', 'Participacao %',
+     'g por kg', 'Custo kg R$', 'Custo vendido R$', 'Custo perda R$',
+     'Receita potencial perda R$', 'Faturamento atribuido R$'].map(ssCsvTexto).join(';')
+  ];
+  calc.porProduto.filter(ssMovido).forEach(x => linhas.push([
+    ssCsvTexto(x.nome), x.principal ? 'sim' : 'nao',
+    ssCsvNumero(x.inicial, 3), ssCsvNumero(x.reposicoes, 3), ssCsvNumero(x.devolucoes, 3),
+    ssCsvNumero(x.final, 3), ssCsvNumero(x.consumo, 3), ssCsvNumero(x.perdas, 3),
+    ssCsvNumero(x.justificadas, 3), ssCsvNumero(x.vendidoEstimado, 3),
+    ssCsvNumero(x.participacao, 2), ssCsvNumero(x.composicaoGporKg, 0),
+    ssCsvNumero(x.custoKg, 2), ssCsvNumero(x.custoVendido, 2), ssCsvNumero(x.custoPerda, 2),
+    ssCsvNumero(x.receitaPotencialPerda, 2), ssCsvNumero(x.faturamentoAtribuido, 2)
+  ].join(';')));
+  linhas.push('', ['Resumo', 'Valor'].map(ssCsvTexto).join(';'));
+  [['Consumo kg', ssCsvNumero(t.consumo, 3)], ['Vendido PDV kg', ssCsvNumero(t.pesoVendidoPDV, 3)],
+   ['Faturamento R$', ssCsvNumero(t.faturamento, 2)],
+   ['Diferenca kg', ssCsvNumero(t.diferenca, 3)],
+   ['Divergencia nao justificada kg', ssCsvNumero(t.divergenciaNaoJustificada, 3)],
+   ['Perdas kg', ssCsvNumero(t.perdasKg, 3)], ['Perdas % do consumo', ssCsvNumero(t.perdasPct, 4)],
+   ['Custo das perdas R$', ssCsvNumero(t.custoPerdas, 2)],
+   ['Receita potencial das perdas R$', ssCsvNumero(t.receitaPotencialPerda, 2)],
+   ['Custo ingredientes vendidos R$', ssCsvNumero(t.custoVendido, 2)],
+   ['Resultado apos insumos R$', ssCsvNumero(t.resultado, 2)],
+   ['Margem apos insumos %', ssCsvNumero(t.margemPct, 2)],
+   ['Principal kg', ssCsvNumero(t.principalKg, 3)],
+   ['Acompanhamentos kg', ssCsvNumero(t.acompanhamentosKg, 3)],
+   ['Custo medio kg vendido R$', ssCsvNumero(t.custoMedioKgVendido, 2)]
+  ].forEach(([k, v]) => linhas.push(ssCsvTexto(k) + ';' + v));
+  const blob = new Blob(['\ufeff' + linhas.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'KFood-self-service-' + (sessao.data || today()) + '.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
+function ssImprimir(d, sessao, calc, tamanho){
+  const t = calc.totais;
+  const resumo = [
+    ['Consumo da bancada', ssKg(t.consumo)], ['Vendido no PDV', ssKg(t.pesoVendidoPDV)],
+    ['Faturamento', money(t.faturamento)], ['Diferença', ssKg(t.diferenca) + ' (' + ssPct(t.diferencaPct) + ')'],
+    ['Divergência não justificada', ssKg(t.divergenciaNaoJustificada)],
+    ['Perdas', ssKg(t.perdasKg) + ' · ' + money(t.custoPerdas)],
+    ['Receita potencial das perdas', money(t.receitaPotencialPerda)],
+    ['Custo dos ingredientes vendidos', money(t.custoVendido)],
+    ['Resultado após insumos', money(t.resultado) + ' (' + ssPct(t.margemPct) + ')'],
+    ['Principal / acompanhamentos', ssKg(t.principalKg) + ' / ' + ssKg(t.acompanhamentosKg)]
+  ];
+  const html = '<h2>Self-service por peso' + (d.config.nome ? ' · ' + esc(d.config.nome) : '') + '</h2>'
+    + '<p>' + esc([ssDataBR(sessao.data), sessao.loja, sessao.bancada, sessao.turno,
+        sessao.responsavel ? 'resp. ' + sessao.responsavel : '', sessao.status]
+        .filter(Boolean).join(' · ')) + '</p>'
+    + '<table class="kf-tab"><tbody>' + resumo.map(([k, v]) =>
+        '<tr><td>' + esc(k) + '</td><td><b>' + esc(v) + '</b></td></tr>').join('') + '</tbody></table>'
+    + '<h3>Por ingrediente (estimado pela bancada)</h3>'
+    + '<table class="kf-tab"><tbody>' + calc.porProduto.filter(ssMovido).map(x =>
+        '<tr><td><b>' + esc(x.nome) + '</b>' + (x.principal ? ' (principal)' : '') + '</td><td>'
+        + esc('consumo ' + ssKg(x.consumo) + ' · vendido ' + ssKg(x.vendidoEstimado)
+          + ' (' + ssPct(x.participacao) + ') · perda ' + ssKg(x.perdas)
+          + ' · custo ' + money(x.custoVendido + x.custoPerda)) + '</td></tr>').join('')
+    + '</tbody></table>'
+    + '<p><small>A balança do caixa só conhece o peso total; a composição por ingrediente é '
+    + 'estimada pelas pesagens da bancada. Resultado após insumos, antes de equipe, aluguel, '
+    + 'taxas e impostos.</small></p>';
+  printDocument(html, tamanho, 'KFood — Self-service por peso');
+}
+
+/* ---------------- tela ---------------- */
+
+function ssRotuloSessao(s){
+  return [ssDataBR(s.data), s.loja, s.bancada, s.turno, s.status].filter(Boolean).join(' · ');
+}
+
+function ssRender(){
+  if(typeof state === 'undefined' || !state || !byId('acaiPanel')) return;
+  ssInjetarCSS();
+  let panel = byId('ssPanel');
+  if(!panel){ panel = document.createElement('div'); panel.id = 'ssPanel'; byId('acaiPanel').appendChild(panel); }
+  const d = ssDados();
+  const sessao = ssSessaoDe(d, ssSessaoId) || d.sessoes[d.sessoes.length - 1] || null;
+  if(sessao) ssSessaoId = sessao.id;
+  const calc = sessao ? ssCalc(sessao, d.products, d.config) : null;
+  const compras = ssComprasCalc(d, sessao);
+  const alertas = ssAlertas(d, sessao, calc, compras);
+  const fechada = sessao && sessao.status === 'fechada';
+  const temProduto = d.products.some(p => p.ativo !== false);
+
+  let html = '<h2>Self-service por peso — KFood Açaí e qualquer bancada</h2>'
+    + '<p>Açaí, sorveteria, restaurante por quilo, buffet, granel: pese a bancada na abertura, '
+    + 'registre reposições, perdas e cortesias, pese no final e confronte com o que o PDV vendeu. '
+    + 'O produto principal é o que você marcar no cadastro; o resto são acompanhamentos.</p>'
+    + '<p class="ss-nota"><b>Como a conta funciona, sem mágica:</b> a balança do caixa só conhece o '
+    + 'peso <b>total</b> de cada venda — a composição por ingrediente é <b>estimada</b> pelas pesagens '
+    + 'da bancada. Balança ligada, sensores/IoT e o KStore real <b>não estão conectados nesta versão</b>: '
+    + 'as vendas entram por CSV ou lançamento manual. Venda não baixa estoque (quem baixa o estoque '
+    + 'central é a reposição), então não há baixa duplicada.</p>'
+    + (ssMsg ? '<p class="ss-alerta ss-roxo">' + esc(ssMsg) + '</p>' : '')
+    + (alertas.length ? '<h3>Alertas</h3>' + alertas.map(([nivel, texto]) =>
+        '<p class="ss-alerta ss-' + nivel + '">' + esc(texto) + '</p>').join('') : '');
+
+  /* 1. configuração */
+  html += '<details' + (d.config.precoKg ? '' : ' open') + '><summary>Configuração da operação</summary>'
+    + '<form id="ssConfigForm">'
+    + '<label>Nome da operação<input id="ssCfgNome" maxlength="80" placeholder="Ex.: Açaí self-service, Buffet do almoço" value="' + esc(d.config.nome) + '"></label>'
+    + ssCampoMoney('Preço de venda por kg (R$)', 'ssCfgPreco', ssBr(d.config.precoKg, 2))
+    + ssCampoMoney('Despesas do período (R$, opcional — equipe, aluguel, energia, taxas)', 'ssCfgDespesas', ssBr(d.config.despesas, 2))
+    + '<label>Dias de cobertura da compra<input id="ssCfgCobertura" type="number" min="1" max="90" step="1" value="' + esc(d.config.diasCobertura || 7) + '"></label>'
+    + '<button>Salvar configuração</button>'
+    + '<small>Digite só números, sem vírgula: 4990 vira 49,90. As despesas servem ao ponto de equilíbrio do simulador.</small>'
+    + '</form></details>';
+
+  /* 2. produtos da bancada */
+  html += '<details' + (d.products.length ? '' : ' open') + '><summary>Produtos da bancada (' + d.products.length + ')</summary>'
+    + '<form id="ssProdForm">'
+    + '<label>Cadastrar ou atualizar<select id="ssProdEdit"><option value="">— produto novo —</option>'
+    + d.products.map(p => '<option value="' + esc(p.id) + '">' + esc(p.nome) + '</option>').join('') + '</select></label>'
+    + '<label>Nome<input id="ssProdNome" maxlength="80" required placeholder="Ex.: Açaí, Leite em pó, Arroz, Salada"></label>'
+    + '<label>Categoria<input id="ssProdCat" maxlength="60" placeholder="Ex.: Base, Acompanhamento, Quente, Fria"></label>'
+    + '<label>Código / código de barras (opcional)<input id="ssProdCodigo" maxlength="40"></label>'
+    + ssCampoMoney('Custo por kg (R$)', 'ssProdCusto')
+    + ssCampoKg('Estoque central (kg)', 'ssProdEstoque')
+    + ssCampoKg('Estoque mínimo (kg)', 'ssProdMin')
+    + ssCampoKg('Estoque de segurança (kg)', 'ssProdSeg')
+    + '<label>Prazo de entrega do fornecedor (dias)<input id="ssProdPrazo" type="number" min="0" max="180" step="1" value="2"></label>'
+    + '<label>Validade do estoque atual<input id="ssProdValidade" type="date"></label>'
+    + '<label>Perda aceitável % do consumo<input id="ssProdPerda" type="number" min="0" max="90" step="0.1" placeholder="Ex.: 5"></label>'
+    + '<label>Fornecedor<input id="ssProdFornecedor" maxlength="80"></label>'
+    + '<label class="ss-check"><input id="ssProdPrincipal" type="checkbox"> Produto principal da bancada</label>'
+    + '<label class="ss-check"><input id="ssProdAtivo" type="checkbox" checked> Ativo</label>'
+    + '<button>Salvar produto</button></form>'
+    + ssTabela(['Produto', 'Categoria', 'Custo/kg', 'Estoque central', 'Mínimo', 'Segurança', 'Prazo', 'Validade', 'Perda aceitável', 'Fornecedor', 'Situação'],
+      d.products.map(p => '<tr><td><b>' + esc(p.nome) + '</b>' + (p.principal ? ' (principal)' : '')
+        + (p.codigo ? '<small> ' + esc(p.codigo) + '</small>' : '') + '</td><td>' + esc(p.categoria || '—')
+        + '</td><td>' + (ssN(p.custoKg) ? money(p.custoKg) : '—') + '</td><td>' + ssKg(p.estoqueKg)
+        + '</td><td>' + ssKg(p.minimoKg) + '</td><td>' + ssKg(p.segurancaKg) + '</td><td>'
+        + fmt(ssN(p.prazoDias)) + ' dia(s)</td><td>' + ssDataBR(p.validade) + '</td><td>'
+        + (ssN(p.perdaAceitavelPct) ? ssPct(p.perdaAceitavelPct, 1) : '—') + '</td><td>'
+        + esc(p.fornecedor || '—') + '</td><td>' + (p.ativo === false ? 'inativo' : 'ativo') + '</td></tr>'),
+      'Nenhum produto ainda. Cadastre o principal e os acompanhamentos da bancada.')
+    + '</details>';
+
+  /* 3. recipientes e taras */
+  html += '<details><summary>Recipientes e taras (' + d.recipientes.length + ')</summary>'
+    + '<form id="ssRecForm">'
+    + '<label>Código<input id="ssRecCodigo" maxlength="30" required placeholder="Ex.: CUBA-01"></label>'
+    + '<label>Descrição<input id="ssRecDesc" maxlength="80" placeholder="Ex.: Cuba inox grande"></label>'
+    + ssSelectProduto(d, 'ssRecProduto', 'Produto vinculado', true)
+    + ssCampoKg('Tara — peso do recipiente vazio (kg)', 'ssRecTara')
+    + ssCampoKg('Capacidade (kg, opcional)', 'ssRecCap')
+    + '<button>Cadastrar recipiente</button>'
+    + '<small>Na pesagem, escolher o recipiente desconta a tara sozinho: líquido = bruto − tara.</small></form>'
+    + ssTabela(['Código', 'Descrição', 'Produto', 'Tara', 'Capacidade'],
+      d.recipientes.map(r => '<tr><td><b>' + esc(r.codigo) + '</b></td><td>' + esc(r.descricao || '—')
+        + '</td><td>' + esc(r.produtoId ? ssNomeProduto(d, r.produtoId) : '—') + '</td><td>' + ssKg(r.tara)
+        + '</td><td>' + (ssN(r.capacidade) ? ssKg(r.capacidade) : '—') + '</td></tr>'),
+      'Nenhum recipiente cadastrado. Sem recipiente, a pesagem é o peso já sem a cuba.')
+    + '</details>';
+
+  /* 4. sessão */
+  html += '<h3>Sessão de bancada</h3>'
+    + (d.sessoes.length
+      ? '<label>Sessão atual<select id="ssSessaoPick">'
+        + d.sessoes.slice().reverse().map(s => '<option value="' + esc(s.id) + '"'
+            + (sessao && s.id === sessao.id ? ' selected' : '') + '>' + esc(ssRotuloSessao(s)) + '</option>').join('')
+        + '</select></label>'
+      : '<p class="ss-vazio">Nenhuma sessão ainda — abra a primeira bancada abaixo.</p>')
+    + '<details' + (d.sessoes.length ? '' : ' open') + '><summary>Abrir nova bancada</summary>'
+    + '<form id="ssSesForm">'
+    + '<label>Data<input id="ssSesData" type="date" required value="' + today() + '"></label>'
+    + '<label>Loja<input id="ssSesLoja" maxlength="60"></label>'
+    + '<label>Bancada<input id="ssSesBancada" maxlength="60" placeholder="Ex.: Açaí 1, Buffet quente"></label>'
+    + '<label>Turno<input id="ssSesTurno" maxlength="40" placeholder="Ex.: Manhã, Tarde, Noite, Integral"></label>'
+    + '<label>Responsável<input id="ssSesResp" maxlength="80"></label>'
+    + '<label>Situação inicial<select id="ssSesStatus"><option value="aberta">Aberta</option><option value="rascunho">Rascunho</option></select></label>'
+    + '<button>Abrir bancada</button></form></details>';
+
+  if(sessao){
+    html += '<p><b>' + esc(ssRotuloSessao(sessao)) + '</b>'
+      + (sessao.responsavel ? ' · responsável ' + esc(sessao.responsavel) : '')
+      + (fechada ? ' · fechada/aprovada por usuário ' + esc(sessao.fechadaPor || '—')
+                   + ' em ' + ssQuandoBR(sessao.fechadaEm) : '') + '</p>'
+      + (sessao.status === 'rascunho' ? '<button type="button" id="ssAbrirBtn">Abrir a bancada (sair do rascunho)</button> ' : '')
+      + (!fechada ? '<button type="button" id="ssFecharBtn">Fechar e aprovar a sessão</button> ' : '')
+      + (fechada && currentUser === '0' ? '<button type="button" id="ssReabrirBtn">Reabrir sessão (administrador)</button> ' : '')
+      + '<small>Fechar/aprovar: administrador (0) ou supervisor (1). Reabrir: só o administrador (0). '
+      + 'Sessão fechada não aceita lançamento.</small>';
+
+    if(fechada) html += '<p class="ss-nota">Sessão fechada: os lançamentos estão travados. '
+      + 'Painel, simulador, relatórios, CSV e impressão continuam disponíveis.</p>';
+    else if(!temProduto) html += '<p class="ss-nota">Cadastre os produtos da bancada para lançar pesagens.</p>';
+    else{
+      /* 5. lançamentos da bancada */
+      html += '<details open><summary>Pesagens de abertura e final</summary>'
+        + '<form id="ssPesForm">'
+        + '<label>Momento<select id="ssPesMomento"><option value="aberturas">Abertura</option><option value="finais">Final</option></select></label>'
+        + ssSelectProduto(d, 'ssPesProduto')
+        + '<label>Recipiente (desconta a tara)<select id="ssPesRecipiente"><option value="">— sem recipiente / já sem a cuba —</option>'
+        + d.recipientes.map(r => '<option value="' + esc(r.id) + '">' + esc(r.codigo)
+            + (r.descricao ? ' · ' + esc(r.descricao) : '') + ' · tara ' + ssKg(r.tara) + '</option>').join('')
+        + '</select></label>'
+        + ssCampoKg('Peso bruto na balança (kg)', 'ssPesBruto')
+        + '<button>Registrar pesagem</button>'
+        + '<small>Várias cubas do mesmo produto? Lance uma pesagem por cuba — elas somam.</small></form></details>'
+
+        + '<details><summary>Reposição, devolução e transferência</summary>'
+        + '<form id="ssRepForm"><h4>Reposição (sai do estoque central)</h4>'
+        + ssSelectProduto(d, 'ssRepProduto') + ssCampoKg('Peso reposto (kg)', 'ssRepKg')
+        + '<label>Lote (opcional)<input id="ssRepLote" maxlength="40"></label>'
+        + '<label>Validade do lote (opcional)<input id="ssRepValidade" type="date"></label>'
+        + '<button>Registrar reposição</button>'
+        + '<small>Baixa o estoque central na hora; sem saldo, o lançamento é recusado com o saldo na mensagem.</small></form>'
+        + '<form id="ssDevForm"><h4>Devolução / transferência (sai da bancada sem vender)</h4>'
+        + ssSelectProduto(d, 'ssDevProduto') + ssCampoKg('Peso (kg)', 'ssDevKg')
+        + '<label>Tipo<select id="ssDevTipo"><option>Devolução ao estoque central</option><option>Transferência</option></select></label>'
+        + '<label>Observação<input id="ssDevObs" maxlength="120"></label>'
+        + '<button>Registrar devolução / transferência</button>'
+        + '<small>Devolução volta ao estoque central; transferência não.</small></form></details>'
+
+        + '<details><summary>Perdas e saídas justificadas</summary>'
+        + '<form id="ssPerdaForm"><h4>Perda</h4>'
+        + ssSelectProduto(d, 'ssPerdaProduto') + ssCampoKg('Peso perdido (kg)', 'ssPerdaKg')
+        + '<label>Motivo<select id="ssPerdaMotivo">' + ssOpcoes(ssMOTIVOS_PERDA) + '</select></label>'
+        + '<label>Observação<input id="ssPerdaObs" maxlength="120"></label>'
+        + '<button>Registrar perda</button></form>'
+        + '<form id="ssJustForm"><h4>Saída justificada</h4>'
+        + ssSelectProduto(d, 'ssJustProduto') + ssCampoKg('Peso (kg)', 'ssJustKg')
+        + '<label>Tipo<select id="ssJustTipo">' + ssOpcoes(ssTIPOS_JUSTIFICADA) + '</select></label>'
+        + '<label>Observação<input id="ssJustObs" maxlength="120"></label>'
+        + '<button>Registrar saída justificada</button></form></details>'
+
+        /* 6. vendas do PDV */
+        + '<details><summary>Vendas do PDV (manual ou CSV)</summary>'
+        + '<form id="ssVendaForm"><h4>Venda manual</h4>'
+        + ssCampoKg('Peso líquido vendido (kg)', 'ssVendaPeso')
+        + ssCampoMoney('Desconto (R$, opcional)', 'ssVendaDesconto')
+        + '<label>Forma de pagamento<select id="ssVendaPag">' + ssOpcoes(ssPAGAMENTOS) + '</select></label>'
+        + '<label class="ss-check"><input id="ssVendaCancelada" type="checkbox"> Venda cancelada (fica fora da conferência)</label>'
+        + '<button>Lançar venda</button>'
+        + '<small>Valor = peso × ' + money(d.config.precoKg) + '/kg − desconto. Pode lançar venda a venda ou o total do turno de uma vez.</small></form>'
+        + '<form id="ssCsvForm"><h4>Importar CSV do PDV</h4>'
+        + '<label>Arquivo CSV<input id="ssCsvArquivo" type="file" accept=".csv,.txt,text/csv"></label>'
+        + '<label>Ou cole o CSV aqui<textarea id="ssCsvTexto" placeholder="peso_kg;valor;pagamento;status&#10;0,450;22,46;Pix;valida&#10;0,300;14,97;Dinheiro;cancelada"></textarea></label>'
+        + '<button>Importar vendas</button>'
+        + '<small>Colunas peso_kg;valor;pagamento;status (cabeçalho opcional), separador ; ou vírgula, '
+        + 'decimal brasileiro. Sem valor, calcula pelo preço do kg. Canceladas e estornadas entram com o '
+        + 'status e ficam fora da conferência. Importar o mesmo arquivo duas vezes duplica as vendas — confira antes.</small></form></details>';
+    }
+
+    html += ssPainelHtml(d, sessao, calc)
+      + ssSimuladorHtml(d, calc)
+      + ssPrecoAppHtml(d, calc)
+      + '<details><summary>Compras e reposição do estoque central</summary>' + ssComprasHtml(compras) + '</details>'
+      + '<p><button type="button" id="ssExportBtn">Exportar apuração (CSV)</button> '
+      + '<button type="button" id="ssPrintA4">Imprimir A4 / PDF</button> '
+      + '<button type="button" id="ssPrint80">Imprimir 80 mm</button></p>'
+      + ssRelatoriosHtml(d, sessao, calc, compras);
+  } else if(d.products.length){
+    html += '<details><summary>Compras e reposição do estoque central</summary>' + ssComprasHtml(compras) + '</details>';
+  }
+
+  /* Recria o painel (listener nenhum fica duplicado), mas guarda quais
+     seções estavam abertas — senão cada lançamento fecharia o formulário
+     que a pessoa está usando. */
+  const chaveSecao = s => s.textContent.replace(/\(\d+\)/g, '').trim();
+  const jaTinhaTela = !!panel.innerHTML;
+  const abertas = new Set(Array.from(panel.querySelectorAll('details[open] > summary')).map(chaveSecao));
+  panel.innerHTML = html;
+  if(jaTinhaTela) panel.querySelectorAll('details > summary').forEach(s => {
+    if(abertas.has(chaveSecao(s))) s.parentElement.open = true;
+  });
+  ssLigar(panel, d, sessao, calc);
+}
+
+function ssOn(id, evento, fn){ const el = byId(id); if(el) el.addEventListener(evento, fn); }
+function ssForm(id, fn){ ssOn(id, 'submit', e => { e.preventDefault(); fn(); }); }
+
+function ssLigar(panel, d, sessao, calc){
+  panel.querySelectorAll('.ss-kg').forEach(el => el.addEventListener('input', () => maskBR(el, 3)));
+  panel.querySelectorAll('.ss-money').forEach(el => el.addEventListener('input', () => maskBR(el, 2)));
+  const sessaoId = sessao ? sessao.id : '';
+
+  ssForm('ssConfigForm', () => ssMutar('Configuração', dados => {
+    dados.config = { nome: val('ssCfgNome'), precoKg: num('ssCfgPreco'),
+      despesas: num('ssCfgDespesas'), diasCobertura: num('ssCfgCobertura') || 7 };
+    return (dados.config.nome || 'operação') + ' · ' + money(dados.config.precoKg) + '/kg'
+      + (dados.config.despesas ? ' · despesas ' + money(dados.config.despesas) : '');
+  }));
+
+  ssOn('ssProdEdit', 'change', e => {
+    const p = ssProdutoDe(d, e.target.value);
+    const por = (id, v) => { byId(id).value = v == null ? '' : v; };
+    por('ssProdNome', p && p.nome); por('ssProdCat', p && p.categoria);
+    por('ssProdCodigo', p && p.codigo); por('ssProdCusto', p && ssBr(p.custoKg, 2));
+    por('ssProdEstoque', p && ssBr(p.estoqueKg, 3)); por('ssProdMin', p && ssBr(p.minimoKg, 3));
+    por('ssProdSeg', p && ssBr(p.segurancaKg, 3)); por('ssProdPrazo', p ? ssN(p.prazoDias) : 2);
+    por('ssProdValidade', p && p.validade);
+    por('ssProdPerda', p && ssN(p.perdaAceitavelPct) ? p.perdaAceitavelPct : '');
+    por('ssProdFornecedor', p && p.fornecedor);
+    byId('ssProdPrincipal').checked = !!(p && p.principal);
+    byId('ssProdAtivo').checked = !p || p.ativo !== false;
+  });
+
+  ssForm('ssProdForm', () => ssMutar('Produto da bancada', dados => {
+    const id = val('ssProdEdit'), nome = val('ssProdNome');
+    if(!nome) throw Error('Informe o nome do produto.');
+    if(dados.products.some(p => p.id !== id && ssSemAcento(p.nome) === ssSemAcento(nome)))
+      throw Error('Já existe "' + nome + '" na bancada. Escolha o produto em "Cadastrar ou atualizar" para mexer nele.');
+    const campos = { nome, categoria: val('ssProdCat'), codigo: val('ssProdCodigo'),
+      custoKg: num('ssProdCusto'), estoqueKg: num('ssProdEstoque'), minimoKg: num('ssProdMin'),
+      segurancaKg: num('ssProdSeg'), prazoDias: num('ssProdPrazo'), validade: val('ssProdValidade'),
+      perdaAceitavelPct: num('ssProdPerda'), fornecedor: val('ssProdFornecedor'),
+      principal: byId('ssProdPrincipal').checked, ativo: byId('ssProdAtivo').checked };
+    const existente = ssProdutoDe(dados, id);
+    if(existente) Object.assign(existente, campos);
+    else dados.products.push(Object.assign({ id: ssId('p') }, campos));
+    return (existente ? 'atualizado: ' : 'cadastrado: ') + nome
+      + (campos.principal ? ' (principal)' : '') + ' · custo ' + money(campos.custoKg)
+      + '/kg · estoque central ' + ssKg(campos.estoqueKg);
+  }));
+
+  ssForm('ssRecForm', () => ssMutar('Recipiente', dados => {
+    const codigo = val('ssRecCodigo');
+    if(dados.recipientes.some(r => ssSemAcento(r.codigo) === ssSemAcento(codigo)))
+      throw Error('Já existe recipiente com o código "' + codigo + '".');
+    dados.recipientes.push({ id: ssId('r'), codigo, descricao: val('ssRecDesc'),
+      produtoId: val('ssRecProduto'), tara: num('ssRecTara'), capacidade: num('ssRecCap') });
+    return codigo + ' · tara ' + ssKg(num('ssRecTara'));
+  }));
+
+  ssForm('ssSesForm', () => ssMutar('Sessão aberta', dados => {
+    const s = { id: ssId('s'), data: val('ssSesData') || today(), loja: val('ssSesLoja'),
+      bancada: val('ssSesBancada'), turno: val('ssSesTurno'), responsavel: val('ssSesResp'),
+      status: val('ssSesStatus') === 'rascunho' ? 'rascunho' : 'aberta',
+      aberturas: [], finais: [], reposicoes: [], devolucoes: [], perdas: [],
+      justificadas: [], vendas: [] };
+    dados.sessoes.push(s);
+    ssSessaoId = s.id; ssMsg = '';
+    try{ localStorage.setItem('kf-ss-sessao', s.id); }catch(e){}
+    return ssRotuloSessao(s);
+  }));
+
+  ssOn('ssSessaoPick', 'change', e => {
+    ssSessaoId = e.target.value; ssMsg = '';
+    try{ localStorage.setItem('kf-ss-sessao', ssSessaoId); }catch(err){}
+    ssRender();
+  });
+
+  ssOn('ssAbrirBtn', 'click', () => ssMutar('Sessão aberta', dados => {
+    const s = ssSessaoDe(dados, sessaoId);
+    if(!s || s.status !== 'rascunho') throw Error('Sessão não está em rascunho.');
+    s.status = 'aberta'; return ssRotuloSessao(s);
+  }));
+  ssOn('ssFecharBtn', 'click', () => {
+    if(currentUser !== '0' && currentUser !== '1'){
+      alert('Fechar e aprovar é do administrador (0) ou do supervisor (1).'); return;
+    }
+    if(!confirm('Fechar e aprovar esta sessão? Depois disso ela não aceita lançamento (só o administrador reabre).')) return;
+    ssMutar('Sessão fechada/aprovada', dados => {
+      const s = ssExigirSessaoAberta(dados, sessaoId);
+      s.status = 'fechada'; s.fechadaPor = currentUser; s.fechadaEm = new Date().toISOString();
+      const t = ssCalc(s, dados.products, dados.config).totais;
+      return ssRotuloSessao(s) + ' · consumo ' + ssKg(t.consumo) + ' · PDV ' + ssKg(t.pesoVendidoPDV)
+        + ' · divergência ' + ssKg(t.divergenciaNaoJustificada);
+    });
+  });
+  ssOn('ssReabrirBtn', 'click', () => {
+    if(currentUser !== '0'){ alert('Reabrir sessão fechada é só do administrador (0).'); return; }
+    ssMutar('Sessão reaberta', dados => {
+      const s = ssSessaoDe(dados, sessaoId);
+      if(!s || s.status !== 'fechada') throw Error('Sessão não está fechada.');
+      s.status = 'aberta'; delete s.fechadaPor; delete s.fechadaEm;
+      return ssRotuloSessao(s);
+    });
+  });
+
+  ssForm('ssPesForm', () => ssMutar('Pesagem', dados => {
+    const s = ssExigirSessaoAberta(dados, sessaoId);
+    const momento = val('ssPesMomento'), produtoId = val('ssPesProduto');
+    const bruto = ssExigirKg(num('ssPesBruto'), 'Peso bruto');
+    const rec = dados.recipientes.find(r => r.id === val('ssPesRecipiente')) || null;
+    const tara = rec ? ssN(rec.tara) : 0, liquido = ssLiquido(bruto, tara);
+    if(liquido < 0) throw Error('Peso bruto (' + ssKg(bruto) + ') menor que a tara do recipiente ('
+      + ssKg(tara) + '). Confira a cuba escolhida ou o peso digitado.');
+    s[momento].push(Object.assign({ produtoId, recipienteId: rec ? rec.id : '',
+      recipiente: rec ? rec.codigo : '', bruto, tara, liquido }, ssCarimbo()));
+    return (momento === 'aberturas' ? 'abertura' : 'final') + ' · ' + ssNomeProduto(dados, produtoId)
+      + ' · bruto ' + ssKg(bruto) + ' − tara ' + ssKg(tara) + ' = ' + ssKg(liquido);
+  }));
+
+  ssForm('ssRepForm', () => ssMutar('Reposição', dados => {
+    const s = ssExigirSessaoAberta(dados, sessaoId);
+    const p = ssProdutoDe(dados, val('ssRepProduto'));
+    if(!p) throw Error('Escolha o produto.');
+    const kg = ssExigirKg(num('ssRepKg'), 'Reposição');
+    if(kg > ssN(p.estoqueKg) + 0.0005)
+      throw Error('Estoque central de ' + p.nome + ' é ' + ssKg(p.estoqueKg) + ' — não dá para repor '
+        + ssKg(kg) + '. Atualize o estoque no cadastro do produto (chegou compra?) e lance de novo.');
+    p.estoqueKg = Math.max(0, ssN(p.estoqueKg) - kg);
+    s.reposicoes.push(Object.assign({ produtoId: p.id, kg, lote: val('ssRepLote'),
+      validade: val('ssRepValidade') }, ssCarimbo()));
+    return p.nome + ' · ' + ssKg(kg) + ' · estoque central ficou ' + ssKg(p.estoqueKg);
+  }));
+
+  ssForm('ssDevForm', () => ssMutar('Devolução/transferência', dados => {
+    const s = ssExigirSessaoAberta(dados, sessaoId);
+    const p = ssProdutoDe(dados, val('ssDevProduto'));
+    if(!p) throw Error('Escolha o produto.');
+    const kg = ssExigirKg(num('ssDevKg'), 'Devolução/transferência'), tipo = val('ssDevTipo');
+    if(/^Devol/.test(tipo)) p.estoqueKg = ssN(p.estoqueKg) + kg;
+    s.devolucoes.push(Object.assign({ produtoId: p.id, kg, tipo, obs: val('ssDevObs') }, ssCarimbo()));
+    return tipo + ' · ' + p.nome + ' · ' + ssKg(kg);
+  }));
+
+  ssForm('ssPerdaForm', () => ssMutar('Perda', dados => {
+    const s = ssExigirSessaoAberta(dados, sessaoId);
+    const produtoId = val('ssPerdaProduto');
+    const kg = ssExigirKg(num('ssPerdaKg'), 'Perda');
+    s.perdas.push(Object.assign({ produtoId, kg, motivo: val('ssPerdaMotivo'),
+      obs: val('ssPerdaObs') }, ssCarimbo()));
+    return ssNomeProduto(dados, produtoId) + ' · ' + ssKg(kg) + ' · ' + val('ssPerdaMotivo');
+  }));
+
+  ssForm('ssJustForm', () => ssMutar('Saída justificada', dados => {
+    const s = ssExigirSessaoAberta(dados, sessaoId);
+    const produtoId = val('ssJustProduto');
+    const kg = ssExigirKg(num('ssJustKg'), 'Saída justificada');
+    s.justificadas.push(Object.assign({ produtoId, kg, tipo: val('ssJustTipo'),
+      obs: val('ssJustObs') }, ssCarimbo()));
+    return ssNomeProduto(dados, produtoId) + ' · ' + ssKg(kg) + ' · ' + val('ssJustTipo');
+  }));
+
+  ssForm('ssVendaForm', () => ssMutar('Venda manual', dados => {
+    const s = ssExigirSessaoAberta(dados, sessaoId);
+    if(!ssN(dados.config.precoKg)) throw Error('Informe o preço por kg na configuração antes de lançar venda.');
+    const peso = ssExigirKg(num('ssVendaPeso'), 'Venda'), desconto = num('ssVendaDesconto');
+    const valor = peso * dados.config.precoKg - desconto;
+    if(valor < 0) throw Error('Desconto maior que o valor da venda (' + money(peso * dados.config.precoKg) + ').');
+    const status = byId('ssVendaCancelada').checked ? 'cancelada' : 'valida';
+    s.vendas.push(Object.assign({ peso, desconto, valor, pagamento: val('ssVendaPag'),
+      status, origem: 'manual' }, ssCarimbo()));
+    return ssKg(peso) + ' · ' + money(valor) + ' · ' + val('ssVendaPag')
+      + (status === 'cancelada' ? ' · CANCELADA' : '');
+  }));
+
+  ssOn('ssCsvArquivo', 'change', async e => {
+    const f = e.target.files && e.target.files[0];
+    if(f) byId('ssCsvTexto').value = await f.text();
+  });
+  ssForm('ssCsvForm', () => ssMutar('Importação CSV do PDV', dados => {
+    const s = ssExigirSessaoAberta(dados, sessaoId);
+    const r = ssParseCSV(byId('ssCsvTexto').value, dados.config.precoKg);
+    if(!r.vendas.length) throw Error('Nenhuma venda válida no CSV.'
+      + (r.erros.length ? ' ' + r.erros.slice(0, 3).map(x => 'Linha ' + x.linha + ': ' + x.motivo).join(' · ') : ''));
+    r.vendas.forEach(v => s.vendas.push(Object.assign(v, ssCarimbo())));
+    ssMsg = 'CSV importado: ' + r.totalLinhas + ' linha(s) de dados, ' + r.vendas.length
+      + ' venda(s) gravada(s), ' + r.canceladas + ' cancelada(s)/estornada(s) fora da conferência'
+      + (r.erros.length ? ', ' + r.erros.length + ' linha(s) recusada(s): '
+          + r.erros.slice(0, 5).map(x => 'linha ' + x.linha + ' (' + x.motivo + ')').join('; ') : '')
+      + '.';
+    return ssMsg;
+  }));
+
+  ssOn('ssSimBtn', 'click', () => {
+    ssSim = { preco: byId('ssSimPreco').value ? num('ssSimPreco') : '',
+              perda: val('ssSimPerda'), custo: val('ssSimCusto') };
+    ssRender();
+  });
+  ssOn('ssSimLimpar', 'click', () => { ssSim = { preco: '', perda: '', custo: '' }; ssRender(); });
+  ssOn('ssAppBtn', 'click', () => {
+    ssApp = { custo: byId('ssAppCusto').value ? num('ssAppCusto') : '',
+              plataforma: val('ssAppPlataforma'), outras: val('ssAppOutras'),
+              margem: val('ssAppMargem'), ativo: true };
+    ssRender();
+  });
+  ssOn('ssAppLimpar', 'click', () => {
+    ssApp = { custo: '', plataforma: '', outras: '', margem: '', ativo: false }; ssRender();
+  });
+  ssOn('ssExportBtn', 'click', () => ssExportarCSV(d, sessao, calc));
+  ssOn('ssPrintA4', 'click', () => ssImprimir(d, sessao, calc, 'a4'));
+  ssOn('ssPrint80', 'click', () => ssImprimir(d, sessao, calc, 'receipt'));
 }
 
 
