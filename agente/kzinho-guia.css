@@ -1,0 +1,42 @@
+/* K'Zinho guia do KFood modular — K'INFOR Claro, paleta oficial.
+   © 2026 K'INFOR · Todos os direitos reservados
+   Prefixo kzg- de propósito: a base KFood já tem .kz-painel/.kz-destaque
+   próprios e as regras se misturavam (flagrado na integração). */
+.kzg-flutuante{position:fixed;right:18px;bottom:112px;z-index:100000;display:flex;align-items:center;gap:8px;
+ border:0;border-radius:999px;padding:6px 18px 6px 8px;cursor:pointer;color:#fff;font:700 15px system-ui,sans-serif;
+ background:linear-gradient(135deg,#171344,#3524A8 55%,#7028D9);box-shadow:0 10px 30px rgba(23,19,68,.35)}
+.kzg-flutuante img{width:46px;height:40px;object-fit:contain}
+.kzg-painel{position:fixed;right:18px;bottom:112px;z-index:100002;width:min(400px,calc(100vw - 24px));
+ max-height:calc(100vh - 130px);overflow:auto;background:#fff;color:#121029;border-radius:20px;
+ box-shadow:0 24px 60px rgba(8,8,16,.35);font:15px/1.5 system-ui,sans-serif;border:1px solid #C9A7FF}
+.kzg-cab{display:flex;align-items:center;gap:12px;padding:10px 16px;color:#fff;
+ background:linear-gradient(120deg,#080810,#171344 45%,#3524A8 80%,#7028D9)}
+.kzg-mascote{width:58px;height:50px;object-fit:contain}
+.kzg-cab-meio{flex:1;display:flex;flex-direction:column}
+.kzg-cab-meio strong{font-size:18px}.kzg-cab-meio small{color:#C9A7FF}
+.kzg-k{height:1.05em;width:auto;object-fit:contain;vertical-align:-.14em}
+.kzg-nome{display:inline-flex;align-items:center;gap:1px}
+.kzg-corpo{padding:16px}.kzg-corpo h3{margin:0 0 8px;font-size:18px}.kzg-corpo p{margin:0 0 12px}
+.kzg-contador{color:#7028D9;font-weight:700;font-size:13px;letter-spacing:.04em;}
+.kzg-nota{color:#4B4766;font-size:13.5px}
+.kzg-linha{display:flex;gap:8px;margin-bottom:12px}
+.kzg-pergunta{flex:1;min-width:0;padding:10px 12px;border:1.5px solid #C9A7FF;border-radius:12px;font:inherit}
+.kzg-btn{display:inline-flex;align-items:center;gap:7px;border:1.5px solid #7028D9;background:#F6F4FB;color:#3524A8;
+ border-radius:12px;padding:9px 13px;font:600 14px system-ui,sans-serif;cursor:pointer;text-align:left}
+.kzg-btn:hover{background:#ece5ff}.kzg-btn:focus-visible,.kzg-flutuante:focus-visible{outline:3px solid #A855F7;outline-offset:2px}
+.kzg-primario{background:#7028D9;color:#fff}.kzg-primario:hover{background:#3524A8}
+.kzg-ico{font-weight:800}
+.kzg-acoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.kzg-sugestoes{display:flex;flex-direction:column;gap:6px;margin:10px 0}
+.kzg-sugestoes .kzg-btn{border-color:#ddd3f5;background:#fff;font-weight:500}
+.kzg-suporte{width:100%;box-sizing:border-box;border:1px solid #C9A7FF;border-radius:12px;padding:10px;
+ font:12.5px/1.45 ui-monospace,monospace;margin:8px 0}
+.kzg-rodape{padding:8px 16px 12px;color:#4B4766;font-size:11px}
+.kzg-destaque{position:fixed;z-index:99999;pointer-events:none;border:3px solid #A855F7;border-radius:14px;
+ box-shadow:0 0 0 4px rgba(168,85,247,.25),0 0 24px rgba(112,40,217,.45);animation:kzg-pulso 1.2s ease-in-out infinite}
+@keyframes kzg-pulso{50%{box-shadow:0 0 0 8px rgba(168,85,247,.12),0 0 34px rgba(112,40,217,.6)}}
+.kzg-leve,.kzg-leve *{animation:none!important;transition:none!important;box-shadow:none!important}
+@media (prefers-reduced-motion:reduce){.kzg-destaque{animation:none}}
+@media (max-width:560px){.kzg-painel{right:12px;bottom:104px}.kzg-flutuante{right:12px;bottom:104px}}
+@media print{.kzg-painel,.kzg-flutuante,.kzg-destaque{display:none!important}}
+.kzg-flutuante img.kzg-k{width:auto;height:1.05em}

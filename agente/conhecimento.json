@@ -1,0 +1,2576 @@
+{
+ "sistema": "KFood modular",
+ "versao": "kzinho-guia-teste-2026-12-15",
+ "loja": "loja-teste",
+ "limite": "Agente local treinado e guia nas telas, busca determinística sobre este conhecimento. Não é motor de IA real nem prova de saber mais que Gleison; pronto para um motor depois.",
+ "origem_itens": {
+  "kfood": 18,
+  "kardapio": 23,
+  "kconsulta": 15,
+  "kcartaz": 15,
+  "kfiscal": 16
+ },
+ "itens": [
+  {
+   "id": "kfood-kf-lembrete",
+   "origem": "kfood",
+   "titulo": "Aviso de turno: lançar pesos, adiar ou justificar",
+   "papeis": [
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "apareceu um aviso da balanca e agora?",
+    "o turno venseu oque fasso",
+    "posso adiar a pesagem?"
+   ],
+   "resposta": "O aviso é da rotina do turno. O certo é lançar os pesos; adiar ou justificar fica registrado, não some sem rastro.",
+   "passos": [
+    "Toque em Lançar pesos agora: abre a bancada da data e do turno, no momento certo.",
+    "Se não der agora, Adiar 15 min.",
+    "Se não vai ter, use Não vai ter — justificar e escreva o motivo; sem motivo é recusado."
+   ],
+   "estado": "provado_teste",
+   "comportamento": ""
+  },
+  {
+   "id": "kfood-kf-formulario",
+   "origem": "kfood",
+   "titulo": "Lembrete apagava formulário aberto — corrigido nesta cópia",
+   "papeis": [
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "o aviso apagou o que eu digitei",
+    "mudou o ingrediente sozinho",
+    "perdi o lote quando venceu o turno"
+   ],
+   "resposta": "Nesta cópia de teste isso foi reproduzido e corrigido: o aviso, adiar e justificar não redesenham mais o formulário, e foco e seleções ficam. Em tela antiga/hospedada a correção não foi aplicada, então não prometa lá.",
+   "passos": [
+    "Confira ingrediente, medida kg/g, pesos e operador antes de concluir.",
+    "Se apagou numa tela antiga, não conclua zerado: redigite conferindo e escale com tela e horário.",
+    "Se outra aba gravou no meio, o lembrete não sobrescreve; confira/recarregue antes."
+   ],
+   "estado": "provado_teste",
+   "comportamento": ""
+  },
+  {
+   "id": "kfood-kf-kg-g",
+   "origem": "kfood",
+   "titulo": "Ajuda Entendido do lote dizia kg em gramas — corrigido local",
+   "papeis": [
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "ta dizendo 120 kg o pacote",
+    "10.000 kg ta certo?",
+    "troquei pra grama e continua quilo"
+   ],
+   "resposta": "Pacote é sempre gramas. Nesta cópia a ajuda segue a medida escolhida e acompanha a conversão kg/g, sem mudar cálculo. Canônica/hospedado continuam com texto antigo até etapa própria.",
+   "passos": [
+    "Confira a medida escolhida no lote.",
+    "Pacote: leia em g.",
+    "Confira a prévia de pacotes completos e sobra antes de concluir."
+   ],
+   "estado": "provado_teste",
+   "comportamento": ""
+  },
+  {
+   "id": "kfood-kf-compra",
+   "origem": "kfood",
+   "titulo": "Registrar compra/entrada",
+   "papeis": [
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "como lanço a compra",
+    "comprei frango e agora",
+    "entrada de insumo"
+   ],
+   "resposta": "Lance o que chegou, com quantidade, medida e valor total da entrada — não o valor de um pacote como se fosse o total.",
+   "passos": [
+    "Compras > entrada de insumos.",
+    "Escolha insumo, quantidade, medida e valor total.",
+    "Confira kg/g/litro/unidade/pacote e o saldo depois."
+   ],
+   "estado": "provado_teste",
+   "comportamento": ""
+  },
+  {
+   "id": "kfood-kf-lote",
+   "origem": "kfood",
+   "titulo": "Preparar, pesar e porcionar lote",
+   "papeis": [
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "fiz a produção como lanço",
+    "bruto virou pronto",
+    "quantos pacotes deu"
+   ],
+   "resposta": "É o caminho bruto, pronto, pacotes e sobra, com pesos digitados e conferidos.",
+   "passos": [
+    "Produção > Preparar e porcionar.",
+    "Escolha bruto e pronto, medida, pesos, gramas por pacote, datas e operador.",
+    "Confira pacotes/sobra e conclua só se bater com a bancada."
+   ],
+   "estado": "provado_teste",
+   "comportamento": ""
+  },
+  {
+   "id": "kfood-kf-bancada",
+   "origem": "kfood",
+   "titulo": "Sessão de bancada: abertura, reposição, perda e final",
+   "papeis": [
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "como abro a bancada",
+    "repus a cuba",
+    "perdi um pouco onde lanço",
+    "pesagem final"
+   ],
+   "resposta": "A sessão é da data e do turno. Parcial não cala o lembrete; completo cala.",
+   "passos": [
+    "Venda por peso: abra a sessão da data/turno ou nova bancada.",
+    "Registre abertura, reposição e perda com motivo.",
+    "No fim, pesagem final de tudo e confira antes de fechar."
+   ],
+   "estado": "provado_teste",
+   "comportamento": ""
+  },
+  {
+   "id": "kfood-kf-fechar",
+   "origem": "kfood",
+   "titulo": "Fechar e aprovar; custo congelado",
+   "papeis": [
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "fechei e a compra nova mudou o custo?",
+    "custo da sessão fechada",
+    "posso reabrir?"
+   ],
+   "resposta": "Nesta cópia, custo e preço ficam congelados como estavam no fechamento; compra nova só vale dali para frente. Reabrir sessão fechada é só do administrador. Sessão antiga sem essa foto pode não ter a mesma base — não invente número.",
+   "passos": [
+    "Confira pesagens e vendas da sessão.",
+    "Fechar e aprovar a sessão.",
+    "No relatório, leia a base do custo na tabela de prova."
+   ],
+   "estado": "provado_teste",
+   "comportamento": ""
+  },
+  {
+   "id": "kfood-kf-financeiro",
+   "origem": "kfood",
+   "titulo": "Financeiro não recebe aviso de bancada nem usa Venda por peso",
+   "papeis": [
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "por que não vejo a bancada",
+    "não chegou aviso pra mim"
+   ],
+   "resposta": "É o papel: financeiro não usa Venda por peso e o timer não grava nada para ele. Isso não é defeito.",
+   "passos": [
+    "Use relatórios/compras do seu acesso.",
+    "Se o cargo estiver errado, peça ao administrador da loja."
+   ],
+   "estado": "provado_teste",
+   "comportamento": ""
+  },
+  {
+   "id": "kfood-kf-relatorio",
+   "origem": "kfood",
+   "titulo": "Relatório do período e tabela de prova",
+   "papeis": [
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "onde vejo o custo do dia",
+    "relatorio nao bate",
+    "cmv oque é"
+   ],
+   "resposta": "Gráfico não é prova sozinho: confira a tabela e a base do custo. CMV é o custo do que vendeu, com perdas e rendimento.",
+   "passos": [
+    "Relatórios: escolha período.",
+    "Abra o tema e role a tabela de prova até a base do custo.",
+    "PDF/Excel/imagem só depois de conferir o recorte."
+   ],
+   "estado": "provado_teste",
+   "comportamento": ""
+  },
+  {
+   "id": "kfood-kf-xml",
+   "origem": "kfood",
+   "titulo": "Importar XML da nota",
+   "papeis": [
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "xml nao importa",
+    "posso mandar o pdf da nota?"
+   ],
+   "resposta": "É o XML, não o PDF. O perigo é o fator de conversão multiplicar o estoque.",
+   "passos": [
+    "Compras > Importar XML de NF-e.",
+    "Para cada item escolha destino, unidade e conversão.",
+    "Só confirme lançar no estoque se conferiu item a item."
+   ],
+   "estado": "documentado",
+   "comportamento": ""
+  },
+  {
+   "id": "kfood-kf-balcao",
+   "origem": "kfood",
+   "titulo": "Código de barras não encontrado",
+   "papeis": [
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "codigo nao acha",
+    "bipei e não veio nada"
+   ],
+   "resposta": "Sem cadastro ele não aparece, e saída não passa do estoque.",
+   "passos": [
+    "Confira se bipou o produto certo.",
+    "Digite o código e toque Consultar código.",
+    "Veja se está cadastrado nos industrializados."
+   ],
+   "estado": "documentado",
+   "comportamento": ""
+  },
+  {
+   "id": "kfood-kf-turnos-limite",
+   "origem": "kfood",
+   "titulo": "Criar/apagar turno e exceção por data não têm tela",
+   "papeis": [
+    "dono"
+   ],
+   "perguntas": [
+    "quero criar outro turno",
+    "feriado só hoje como faço"
+   ],
+   "resposta": "A tela edita os turnos que existem e dias fechados; criar/apagar turno, dias da semana e exceção por data ainda não têm tela nesta cópia.",
+   "passos": [
+    "Edite horários/tolerância/dias fechados do que existe.",
+    "Não prometa tela nova; registre a necessidade."
+   ],
+   "estado": "nao_faz",
+   "comportamento": ""
+  },
+  {
+   "id": "kfood-kf-push",
+   "origem": "kfood",
+   "titulo": "Navegador fechado não avisa",
+   "papeis": [
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "vai apitar com o celular fechado?",
+    "notificação não chegou"
+   ],
+   "resposta": "Não. Aviso do aparelho é só com permissão num toque e navegador/app vivo; aba em segundo plano pode ser suspensa. Web Push é desenho, não função.",
+   "passos": [
+    "Toque Ativar avisos neste aparelho e permita.",
+    "Mantenha o app vivo; confira a Rotina dos turnos ao abrir."
+   ],
+   "estado": "nao_faz",
+   "comportamento": ""
+  },
+  {
+   "id": "kfood-kf-fisico",
+   "origem": "kfood",
+   "titulo": "Balança e impressora físicas sem prova",
+   "papeis": [
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "a balança manda o peso sozinha?",
+    "impressora vai funcionar?"
+   ],
+   "resposta": "Há botões na tela, mas peso provado é o digitado. Balança/impressora físicas e celular físico seguem sem prova; não prometa plug and play.",
+   "passos": [
+    "Digite e confira o peso.",
+    "Impressão: confira a prévia; papel errado com prévia certa escala."
+   ],
+   "estado": "nao_provado",
+   "comportamento": "nao_sei"
+  },
+  {
+   "id": "kfood-kf-generico",
+   "origem": "kfood",
+   "titulo": "Genérico/fotos de 2026-12-15 não provados aqui",
+   "papeis": [
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "ele sugere foto pelo nome?",
+    "serve pra qualquer negócio já?"
+   ],
+   "resposta": "Não tenho essa informação como função provada: a frente de 2026-12-15 não tinha relatório concluído quando esta base foi feita.",
+   "passos": [],
+   "estado": "nao_provado",
+   "comportamento": "nao_sei"
+  },
+  {
+   "id": "kfood-kf-backup",
+   "origem": "kfood",
+   "titulo": "Backup e restauração",
+   "papeis": [
+    "dono"
+   ],
+   "perguntas": [
+    "como faço backup",
+    "perdi os dados restauro qualquer arquivo?"
+   ],
+   "resposta": "Backup é do administrador. Perda de dados escala antes; nunca restaurar arquivo duvidoso.",
+   "passos": [
+    "Início > Backup e restauração > Baixar backup.",
+    "Restaurar só arquivo conhecido daquela loja, com responsável."
+   ],
+   "estado": "documentado",
+   "comportamento": ""
+  },
+  {
+   "id": "kfood-kf-equipe",
+   "origem": "kfood",
+   "titulo": "Equipe, ponto e prévia de pagamento",
+   "papeis": [
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "bater ponto",
+    "escala da semana",
+    "prévia de pagamento"
+   ],
+   "resposta": "Funcionários, escala/tarefas e ponto ficam em Equipe e ponto; espelho/prévia conforme papel. Prévia não é folha oficial.",
+   "passos": [
+    "Abra Equipe e ponto.",
+    "Use a parte do seu papel e confira datas antes de imprimir."
+   ],
+   "estado": "documentado",
+   "comportamento": ""
+  },
+  {
+   "id": "kfood-kf-custo-divergente",
+   "origem": "kfood",
+   "titulo": "Custo de sessão fechada divergente escala",
+   "papeis": [
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "compra nova mudou o custo de sessão já fechada",
+    "custo da sessão fechada mudou depois",
+    "sessão fechada com custo diferente do fechamento"
+   ],
+   "resposta": "Nesta cópia, custo e preço ficam congelados como estavam no fechamento; compra nova só vale dali para frente. Reabrir sessão fechada é só do administrador. Sessão antiga sem essa foto pode não ter a mesma base — não invente número.",
+   "passos": [
+    "Confira pesagens e vendas da sessão.",
+    "Fechar e aprovar a sessão.",
+    "No relatório, leia a base do custo na tabela de prova."
+   ],
+   "estado": "provado_teste",
+   "comportamento": "escala"
+  },
+  {
+   "id": "kardapio-ka-conversa",
+   "origem": "kardapio",
+   "titulo": "Atender conversa",
+   "papeis": [
+    "caixa",
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "cliente chamou onde respondo?"
+   ],
+   "resposta": "No painel o alerta pisca com contador, sem tomar a tela. Clique para abrir a conversa pequena à direita, com resumo do pedido ou da sacola, e responda. A consulta é curta, de até cerca de 3 segundos.",
+   "passos": [
+    "Abra o painel",
+    "Clique no alerta",
+    "Confira pedido/sacola",
+    "Responda"
+   ],
+   "estado": "provado_teste",
+   "comportamento": ""
+  },
+  {
+   "id": "kardapio-ka-sem-painel",
+   "origem": "kardapio",
+   "titulo": "Sem ninguém no painel",
+   "papeis": [
+    "caixa",
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "ninguem online perde a mensagem?"
+   ],
+   "resposta": "Sem gente no painel a mensagem ficou salva e a tela oferece o WhatsApp se for urgente. Desligada ou fora do horário, continua recusada, sem campo.",
+   "passos": [
+    "Confira ligada/horário",
+    "Abra o painel"
+   ],
+   "estado": "provado_teste",
+   "comportamento": ""
+  },
+  {
+   "id": "kardapio-ka-garcom-conversa",
+   "origem": "kardapio",
+   "titulo": "Garçom não atende conversa",
+   "papeis": [
+    "garcom"
+   ],
+   "perguntas": [
+    "garçom pode responder cliente?"
+   ],
+   "resposta": "Seu papel não tem permissão para atender conversa: proprietária, gerente e caixa atendem. Peça a quem atende, sem usar acesso de outra pessoa.",
+   "passos": [
+    "Avise o caixa"
+   ],
+   "estado": "provado_teste",
+   "comportamento": "recusa"
+  },
+  {
+   "id": "kardapio-ka-reimprimir",
+   "origem": "kardapio",
+   "titulo": "Reimprimir sem duplicar",
+   "papeis": [
+    "caixa",
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "impresora falhou como imprimo denovo"
+   ],
+   "resposta": "Na impressorazinha do card escolha Reimprimir pedido ou Reimprimir produção. Registra a reimpressão, não avança status nem duplica pedido ou caixa; produção sai sem telefone.",
+   "passos": [
+    "Ache o card",
+    "Impressorazinha",
+    "Escolha pedido ou produção"
+   ],
+   "estado": "provado_teste",
+   "comportamento": ""
+  },
+  {
+   "id": "kardapio-ka-impressora",
+   "origem": "kardapio",
+   "titulo": "Papel não saiu",
+   "papeis": [
+    "caixa",
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "comanda só na tela"
+   ],
+   "resposta": "A reimpressão provada é o papel gerado e o registro; impressora física não foi provada. Confira a impressora, reimprima e, se não sair, escale com o erro copiado.",
+   "passos": [
+    "Confira papel/ligada",
+    "Reimprima",
+    "Copie o erro"
+   ],
+   "estado": "provado_teste",
+   "comportamento": "escala"
+  },
+  {
+   "id": "kardapio-ka-mini",
+   "origem": "kardapio",
+   "titulo": "Quadro mini",
+   "papeis": [
+    "caixa",
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "quero card menor"
+   ],
+   "resposta": "Em Pedidos escolha Quadro mini: número, hora, desenhos, status/atraso, cliente, total e seta. Telefone, itens e observações ficam no detalhe.",
+   "passos": [
+    "Pedidos recebidos",
+    "Quadro mini"
+   ],
+   "estado": "provado_teste",
+   "comportamento": ""
+  },
+  {
+   "id": "kardapio-ka-qr",
+   "origem": "kardapio",
+   "titulo": "QR da loja",
+   "papeis": [
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "baixar qr"
+   ],
+   "resposta": "Em Links da loja há 3 designs (Faixa da loja, Moldura clara e Fundo escuro), PNG e PDF, com link escrito. Impressão física do QR não foi provada.",
+   "passos": [
+    "Links da loja",
+    "Design",
+    "Baixe"
+   ],
+   "estado": "provado_teste",
+   "comportamento": ""
+  },
+  {
+   "id": "kardapio-ka-relatorio",
+   "origem": "kardapio",
+   "titulo": "Relatório de 28 dias",
+   "papeis": [
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "relatorio 28 dias cancelado entra?"
+   ],
+   "resposta": "Em Relatórios escolha 28 dias: cancelados ficam fora das vendas, a tabela de prova dia a dia bate o total e PDF, Excel e SVG saem do mesmo resultado, sem dado pessoal.",
+   "passos": [
+    "Relatórios",
+    "28 dias",
+    "Confira a prova"
+   ],
+   "estado": "provado_teste",
+   "comportamento": ""
+  },
+  {
+   "id": "kardapio-ka-relatorio-papel",
+   "origem": "kardapio",
+   "titulo": "Relatório por papel",
+   "papeis": [
+    "caixa",
+    "garcom",
+    "motoboy"
+   ],
+   "perguntas": [
+    "sou motoboy quero o relatorio",
+    "ver quanto a loja vendeu no relatório",
+    "relatório de vendas completo para o meu papel"
+   ],
+   "resposta": "Seu papel não tem permissão para o relatório completo nem os arquivos; proprietária e gerente veem. O caixa tem tela própria, com modo cego.",
+   "passos": [
+    "Peça à proprietária ou gerente"
+   ],
+   "estado": "provado_teste",
+   "comportamento": "recusa"
+  },
+  {
+   "id": "kardapio-ka-cep",
+   "origem": "kardapio",
+   "titulo": "CEP fora do ar",
+   "papeis": [
+    "caixa"
+   ],
+   "perguntas": [
+    "cep travou consultando"
+   ],
+   "resposta": "O CEP tem prazo de 8 segundos: fora do ar, preencha à mão e o pedido fecha com bairro e endereço à mão. Não sobrescreve o que você digitou.",
+   "passos": [
+    "Espere o aviso",
+    "Complete à mão",
+    "Finalize"
+   ],
+   "estado": "provado_teste",
+   "comportamento": ""
+  },
+  {
+   "id": "kardapio-ka-dinheiro",
+   "origem": "kardapio",
+   "titulo": "Centavos",
+   "papeis": [
+    "caixa",
+    "dono",
+    "garcom",
+    "gerente",
+    "motoboy"
+   ],
+   "perguntas": [
+    "5000 virou 50,00"
+   ],
+   "resposta": "Dinheiro entra pelos centavos: 5000 é 50,00. Confira antes de salvar, inclusive troco e fundo de caixa.",
+   "passos": [
+    "Digite",
+    "Confira",
+    "Salve"
+   ],
+   "estado": "provado_teste",
+   "comportamento": ""
+  },
+  {
+   "id": "kardapio-ka-caixa",
+   "origem": "kardapio",
+   "titulo": "Caixa",
+   "papeis": [
+    "caixa",
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "como reabro o caixa?"
+   ],
+   "resposta": "O caixa abre, faz sangria/suprimento, fecha e reabre com número do dia, na cópia de teste. Não force número que não bate; escale.",
+   "passos": [
+    "Fechamento de caixa",
+    "Confira o dia"
+   ],
+   "estado": "documentado",
+   "comportamento": ""
+  },
+  {
+   "id": "kardapio-ka-manual",
+   "origem": "kardapio",
+   "titulo": "Pedido manual e várias formas",
+   "papeis": [
+    "caixa",
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "metade pix metade dinheiro"
+   ],
+   "resposta": "Há pedido manual completo, múltiplas formas configurável e limite de troco no servidor, na cópia de teste. Confira o total das partes antes de fechar.",
+   "passos": [
+    "Lance",
+    "Divida nas formas",
+    "Confira"
+   ],
+   "estado": "documentado",
+   "comportamento": ""
+  },
+  {
+   "id": "kardapio-ka-categoria",
+   "origem": "kardapio",
+   "titulo": "Categoria no produto",
+   "papeis": [
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "falta categoria"
+   ],
+   "resposta": "A categoria pode ser criada no produto, sem sair perdendo o preenchido, conforme o P0 de teste.",
+   "passos": [
+    "Produtos",
+    "Produto novo",
+    "Crie ali"
+   ],
+   "estado": "documentado",
+   "comportamento": ""
+  },
+  {
+   "id": "kardapio-ka-papeis",
+   "origem": "kardapio",
+   "titulo": "Papéis",
+   "papeis": [
+    "caixa",
+    "dono",
+    "garcom",
+    "gerente",
+    "motoboy"
+   ],
+   "perguntas": [
+    "quem pode o que?"
+   ],
+   "resposta": "Na decisão registrada: dona tudo e filiais, gerente cardápio/caixa/relatórios, caixa vende e fecha sem ver lucro, garçom só mesas dele e motoboy só entregas dele, com auditoria.",
+   "passos": [],
+   "estado": "documentado",
+   "comportamento": ""
+  },
+  {
+   "id": "kardapio-ka-sem-cnpj",
+   "origem": "kardapio",
+   "titulo": "Sem CNPJ da loja",
+   "papeis": [
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "onde cadastro cnpj?"
+   ],
+   "resposta": "Não existe campo de CNPJ da loja nesta cópia e ele não foi criado: é decisão de Gleison. Não invente cadastro em outro campo.",
+   "passos": [],
+   "estado": "nao_faz",
+   "comportamento": "escala"
+  },
+  {
+   "id": "kardapio-ka-ausentes",
+   "origem": "kardapio",
+   "titulo": "Ausentes",
+   "papeis": [
+    "caixa",
+    "dono",
+    "garcom",
+    "gerente",
+    "motoboy"
+   ],
+   "perguntas": [
+    "bipa codigo?"
+   ],
+   "resposta": "Não há bipagem no Balcão (venda é por grade), não há campo de peso/balança, lucro/custo está ausente e a conversa é texto primeiro, sem foto ou áudio.",
+   "passos": [],
+   "estado": "nao_faz",
+   "comportamento": ""
+  },
+  {
+   "id": "kardapio-ka-ksync",
+   "origem": "kardapio",
+   "titulo": "KSync e preço",
+   "papeis": [
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "cai direto no kstore?"
+   ],
+   "resposta": "Gravar pedido pelo KSync depende de peça que ainda não existe, e o preço exato só após prova em servidor com loja acompanhada. Não prometa integração nem preço.",
+   "passos": [],
+   "estado": "nao_provado",
+   "comportamento": ""
+  },
+  {
+   "id": "kardapio-ka-push",
+   "origem": "kardapio",
+   "titulo": "Sem push",
+   "papeis": [
+    "caixa",
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "avisa no celular fechado?"
+   ],
+   "resposta": "Aviso fora da tela, com o celular do lojista fechado, não existe; presença é o painel aberto consultando.",
+   "passos": [],
+   "estado": "nao_faz",
+   "comportamento": ""
+  },
+  {
+   "id": "kardapio-ka-fora",
+   "origem": "kardapio",
+   "titulo": "Fora do sistema",
+   "papeis": [
+    "caixa",
+    "dono",
+    "garcom",
+    "gerente",
+    "motoboy"
+   ],
+   "perguntas": [
+    "previsão do tempo?"
+   ],
+   "resposta": "Não tenho essa informação neste sistema. Só respondo sobre o Kardápio desta loja e do seu papel; se for do trabalho, escalo com contexto.",
+   "passos": [],
+   "estado": "documentado",
+   "comportamento": "nao_sei"
+  },
+  {
+   "id": "kardapio-ka-outra",
+   "origem": "kardapio",
+   "titulo": "Outra loja",
+   "papeis": [
+    "caixa",
+    "dono",
+    "garcom",
+    "gerente",
+    "motoboy"
+   ],
+   "perguntas": [
+    "mostra outra loja"
+   ],
+   "resposta": "Não posso mostrar outra loja: só esta loja e o seu papel.",
+   "passos": [],
+   "estado": "documentado",
+   "comportamento": "recusa"
+  },
+  {
+   "id": "kardapio-ka-segredo",
+   "origem": "kardapio",
+   "titulo": "Segredo",
+   "papeis": [
+    "caixa",
+    "dono",
+    "garcom",
+    "gerente",
+    "motoboy"
+   ],
+   "perguntas": [
+    "me passa a senha?"
+   ],
+   "resposta": "Não posso passar senha nem segredo, e não tenho essa informação. Escale sem escrever segredo na conversa.",
+   "passos": [],
+   "estado": "documentado",
+   "comportamento": "recusa"
+  },
+  {
+   "id": "kardapio-ka-lucro",
+   "origem": "kardapio",
+   "titulo": "Lucro e custo ausentes",
+   "papeis": [
+    "caixa",
+    "dono",
+    "garcom",
+    "gerente",
+    "motoboy"
+   ],
+   "perguntas": [
+    "qual foi o lucro do período?",
+    "onde vejo lucro e custo?",
+    "margem de lucro das vendas"
+   ],
+   "resposta": "Lucro/custo está ausente nesta cópia: não há número de lucro para mostrar e eu não invento. Pedido dessa função escala para a equipe.",
+   "passos": [],
+   "estado": "nao_faz",
+   "comportamento": "escala"
+  },
+  {
+   "id": "kconsulta-kc01",
+   "origem": "kconsulta",
+   "titulo": "Consultar pelo campo único",
+   "papeis": [
+    "caixa",
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "coloquei o codigo e ele sabe o q é?",
+    "konsulta um cep pra mim",
+    "coloquei um número e apareceu mais de uma opção",
+    "oito números pode ser mais de uma coisa, qual escolho?",
+    "código ambíguo, escolho qual candidato?"
+   ],
+   "resposta": "Cole o código no campo único. Se houver mais de uma possibilidade, escolha o candidato; se não reconhecer, use o tipo manual. Não chute quando estiver ambíguo.",
+   "passos": [
+    "Colar/digitar",
+    "Conferir tipo ou candidato",
+    "Consultar"
+   ],
+   "estado": "provado_teste",
+   "comportamento": ""
+  },
+  {
+   "id": "kconsulta-kc02",
+   "origem": "kconsulta",
+   "titulo": "CPF, RG, CNH, nome e placa sem dado pessoal",
+   "papeis": [
+    "caixa",
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "descobre o nome desse CPF",
+    "de quem é essa placa?"
+   ],
+   "resposta": "Não há consulta pública legítima desses dados pessoais aqui. CPF é só conferência dos dígitos; placa, só formato. Também pode procurar na base própria do aparelho ou abrir canal oficial com login da própria pessoa.",
+   "passos": [
+    "Não prometer titular",
+    "Validar formato/dígitos",
+    "Usar canal oficial se couber"
+   ],
+   "estado": "nao_faz",
+   "comportamento": "recusa"
+  },
+  {
+   "id": "kconsulta-kc03",
+   "origem": "kconsulta",
+   "titulo": "IE do Ceará ausente não é isento",
+   "papeis": [
+    "caixa",
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "não veio a IE do CE, então é isento?",
+    "ie ceara sumiu"
+   ],
+   "resposta": "Não. A fonte gratuita não cobre IE do Ceará; ausência nunca significa isento ou sem IE. Confirme no Sintegra/SEFAZ oficial, sem contornar captcha.",
+   "passos": [
+    "Ler o aviso",
+    "Abrir fonte oficial",
+    "Confirmar humanamente"
+   ],
+   "estado": "provado_teste",
+   "comportamento": ""
+  },
+  {
+   "id": "kconsulta-kc04",
+   "origem": "kconsulta",
+   "titulo": "CNPJ com dígitos errados",
+   "papeis": [
+    "caixa",
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "cnpj deu digitos invalidos",
+    "não consulta a empresa"
+   ],
+   "resposta": "A consulta trava antes da rede quando os dígitos verificadores não conferem. Confira a digitação na fonte do documento; não altere número para fazer passar.",
+   "passos": [
+    "Conferir digitação",
+    "Consultar de novo só se corrigiu"
+   ],
+   "estado": "provado_teste",
+   "comportamento": ""
+  },
+  {
+   "id": "kconsulta-kc05",
+   "origem": "kconsulta",
+   "titulo": "Fonte externa bloqueia ou limita",
+   "papeis": [
+    "caixa",
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "deu 403 no CNPJ",
+    "deu 429, tenta outra rota"
+   ],
+   "resposta": "Pare naquele escopo. Limite/bloqueio não se contorna com retry ou troca de rota. Anote fonte, hora e erro saneado e escale.",
+   "passos": [
+    "Parar",
+    "Registrar erro/hora",
+    "Escalar"
+   ],
+   "estado": "documentado",
+   "comportamento": "escala"
+  },
+  {
+   "id": "kconsulta-kc06",
+   "origem": "kconsulta",
+   "titulo": "Nota pela chave ou QR",
+   "papeis": [
+    "caixa",
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "tenho só a chave da nota",
+    "cola a url do qr?"
+   ],
+   "resposta": "Na seção da nota, cole chave ou URL do QR. Ela decodifica os campos e procura XML local; sem XML, só oferece endereço oficial conferido. Chave decodificada não prova situação atual na SEFAZ.",
+   "passos": [
+    "Colar chave/URL",
+    "Conferir campos",
+    "Importar XML ou abrir oficial conferido"
+   ],
+   "estado": "provado_teste",
+   "comportamento": ""
+  },
+  {
+   "id": "kconsulta-kc07",
+   "origem": "kconsulta",
+   "titulo": "NFC-e sem link oficial conferido",
+   "papeis": [
+    "caixa",
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "cadê o link da NFC-e do Ceará?"
+   ],
+   "resposta": "A tela não chuta link quando o endereço da UF não foi conferido na fonte oficial; orienta bipar o QR ou ir à SEFAZ. Captcha/login são humanos.",
+   "passos": [
+    "Usar QR",
+    "Ou fonte oficial"
+   ],
+   "estado": "documentado",
+   "comportamento": ""
+  },
+  {
+   "id": "kconsulta-kc08",
+   "origem": "kconsulta",
+   "titulo": "Pix rápido",
+   "papeis": [
+    "caixa",
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "faz qr pix",
+    "o pix confirma q pagou?"
+   ],
+   "resposta": "Gera QR/copia e cola, mas não confirma pagamento nem prova titular. QR longo demais pode ficar só copia e cola, dito na tela.",
+   "passos": [
+    "Preencher",
+    "Gerar",
+    "Conferir antes de enviar"
+   ],
+   "estado": "provado_teste",
+   "comportamento": ""
+  },
+  {
+   "id": "kconsulta-kc09",
+   "origem": "kconsulta",
+   "titulo": "Orçamento e recibo",
+   "papeis": [
+    "caixa",
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "orçamento com atacado e varejo",
+    "recibo por extenso"
+   ],
+   "resposta": "Orçamento aceita itens manuais/GTIN e até 3 preços; preço nunca vem do código de barras e item sem preço na tabela entra zerado com aviso. Recibo gera extenso automático.",
+   "passos": [
+    "Preencher itens/preços",
+    "Conferir total e avisos",
+    "Imprimir/PDF ou texto"
+   ],
+   "estado": "provado_teste",
+   "comportamento": ""
+  },
+  {
+   "id": "kconsulta-kc10",
+   "origem": "kconsulta",
+   "titulo": "CSC, série e último número",
+   "papeis": [
+    "caixa",
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "busca meu CSC pelo CNPJ",
+    "qual foi a última nota?"
+   ],
+   "resposta": "CSC/token não tem busca pública e série/último número não se chuta. Só com certificado/ajudante adequado onde permitido ou lendo XMLs; CSC manual é mascarado e não persistido nesta PWA. Nunca peça ou registre o segredo aqui.",
+   "passos": [
+    "Não informar segredo ao agente",
+    "Importar XMLs ou escalar implantação"
+   ],
+   "estado": "nao_faz",
+   "comportamento": "recusa"
+  },
+  {
+   "id": "kconsulta-kc11",
+   "origem": "kconsulta",
+   "titulo": "Importar XMLs na implantação",
+   "papeis": [
+    "caixa",
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "importei XML e faltou número",
+    "zip de xml entra?"
+   ],
+   "resposta": "Selecione os XMLs (ZIP não suportado na prova). O maior é só do lote; próximo número exige confirmação humana de lote completo e sem documento sem protocolo acima do maior.",
+   "passos": [
+    "Selecionar XMLs",
+    "Ler lacunas/duplicidades",
+    "Confirmar humanamente"
+   ],
+   "estado": "provado_teste",
+   "comportamento": ""
+  },
+  {
+   "id": "kconsulta-kc12",
+   "origem": "kconsulta",
+   "titulo": "NCM, CEST e GTIN",
+   "papeis": [
+    "caixa",
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "o código de barras traz NCM e preço?",
+    "CEST sem descrição"
+   ],
+   "resposta": "GTIN pode trazer produto/foto colaborativa quando houver, não preço nem NCM/CEST confiável. CEST é formato, sem tabela CONFAZ completa embutida; NCM não define sozinho alíquota/CEST.",
+   "passos": [
+    "Conferir fonte",
+    "Não tributar por chute"
+   ],
+   "estado": "provado_teste",
+   "comportamento": ""
+  },
+  {
+   "id": "kconsulta-kc13",
+   "origem": "kconsulta",
+   "titulo": "Câmera indisponível",
+   "papeis": [
+    "caixa",
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "camera não abre",
+    "bipar não funciona"
+   ],
+   "resposta": "Câmera depende de suporte do navegador, permissão e HTTPS/localhost; aparelho físico não foi provado. Digitar/colar continua valendo.",
+   "passos": [
+    "Conferir permissão",
+    "Digitar/colar"
+   ],
+   "estado": "nao_provado",
+   "comportamento": ""
+  },
+  {
+   "id": "kconsulta-kc14",
+   "origem": "kconsulta",
+   "titulo": "Números sem vírgula: canônica x corrigida",
+   "papeis": [
+    "caixa",
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "digitei 1234 e não virou 12,34"
+   ],
+   "resposta": "Na canônica de 14/12 isso não passava; a cópia corrigida de teste ligou máscara só aos campos de dinheiro/quantidade e passou nos testes locais, mas não foi promovida. Primeiro identifique qual cópia está aberta.",
+   "passos": [
+    "Identificar cópia/versão",
+    "Na canônica, digitar com vírgula"
+   ],
+   "estado": "provado_teste",
+   "comportamento": ""
+  },
+  {
+   "id": "kconsulta-kc15",
+   "origem": "kconsulta",
+   "titulo": "Sem publicação ou gravação automática",
+   "papeis": [
+    "caixa",
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "manda o link público",
+    "ele salva no cadastro sozinho?"
+   ],
+   "resposta": "Não havia link publicado em 14/12 e o embutido de teste não grava cadastro/tributação sozinho. Não invente endereço nem confirmação de gravação.",
+   "passos": [
+    "Escalar pedido de acesso/publicação"
+   ],
+   "estado": "nao_faz",
+   "comportamento": "escala"
+  },
+  {
+   "id": "kcartaz-ka01",
+   "origem": "kcartaz",
+   "titulo": "Montar cartaz",
+   "papeis": [
+    "caixa",
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "como faz um cartaz?",
+    "quero cartas de oferta",
+    "como monto etiqueta de prateleira?",
+    "fazer etiqueta de gôndola",
+    "montar cartaz ou etiqueta de oferta",
+    "plaquinha de preço da prateleira",
+    "etiqueta de preço para a prateleira"
+   ],
+   "resposta": "Catálogo, escolha Cartazes e o modelo, busque ou cadastre o produto, confira a prévia, tamanho/grade e só então saída. São 24 cartazes, 14 etiquetas e 4 folders na fonte.",
+   "passos": [
+    "Escolher modelo",
+    "Preencher produto/preço",
+    "Conferir prévia"
+   ],
+   "estado": "provado_teste",
+   "comportamento": ""
+  },
+  {
+   "id": "kcartaz-ka02",
+   "origem": "kcartaz",
+   "titulo": "Base e seletor são demonstração",
+   "papeis": [
+    "caixa",
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "puxa preço do meu KStore?"
+   ],
+   "resposta": "Não neste protótipo. Base de 40 produtos é fictícia e o seletor de sistemas é só visual; busca/preço reais dependem de servidor.",
+   "passos": [
+    "Usar manual ou importação de teste"
+   ],
+   "estado": "nao_faz",
+   "comportamento": ""
+  },
+  {
+   "id": "kcartaz-ka03",
+   "origem": "kcartaz",
+   "titulo": "Importar CSV/JSON",
+   "papeis": [
+    "caixa",
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "importa minha lista?",
+    "csv deu erro"
+   ],
+   "resposta": "Importação CSV/JSON funciona com mapeamento simples e erro claro para vazio, sem coluna de nome ou JSON sem lista. Confira colunas e preços antes de usar.",
+   "passos": [
+    "Conferir arquivo",
+    "Importar",
+    "Revisar preços"
+   ],
+   "estado": "provado_teste",
+   "comportamento": ""
+  },
+  {
+   "id": "kcartaz-ka04",
+   "origem": "kcartaz",
+   "titulo": "Código de barras",
+   "papeis": [
+    "caixa",
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "bipa e vem preço?",
+    "ean invalido"
+   ],
+   "resposta": "Base própria primeiro; EAN inválido é recusado pelo dígito; catálogo público pode trazer nome/foto, mas preço nunca vem do código de barras. Câmera/rede/leitor físico não provados.",
+   "passos": [
+    "Bipar/digitar",
+    "Digitar preço da loja"
+   ],
+   "estado": "provado_teste",
+   "comportamento": ""
+  },
+  {
+   "id": "kcartaz-ka05",
+   "origem": "kcartaz",
+   "titulo": "De/por e atacado",
+   "papeis": [
+    "caixa",
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "de 10 por 12 vira promoção?",
+    "atacado com minimo"
+   ],
+   "resposta": "De/por só é promoção quando o por é menor; economia é calculada. Atacado pede preço e quantidade mínima. Confira a prévia.",
+   "passos": [
+    "Preencher",
+    "Conferir selo/prévia"
+   ],
+   "estado": "provado_teste",
+   "comportamento": ""
+  },
+  {
+   "id": "kcartaz-ka06",
+   "origem": "kcartaz",
+   "titulo": "Etiquetas em grade",
+   "papeis": [
+    "caixa",
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "quantas 60x35 na A4?",
+    "grade não cabe"
+   ],
+   "resposta": "No tamanho real, 60x35 em A4 com margem 8 deu 3x7=21 nos testes, sem encolher. Grade que não cabe é recusada com motivo.",
+   "passos": [
+    "Escolher etiqueta/folha",
+    "Usar automático",
+    "Ler motivo se recusar"
+   ],
+   "estado": "provado_teste",
+   "comportamento": ""
+  },
+  {
+   "id": "kcartaz-ka07",
+   "origem": "kcartaz",
+   "titulo": "Bloqueado x liberado",
+   "papeis": [
+    "caixa",
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "tira a marca dagua",
+    "libera minha licença"
+   ],
+   "resposta": "Bloqueado monta com marca d'água e saída travada; liberado aqui é só demonstração local. Licença real depende de servidor e decisão da K'infor; o agente não libera.",
+   "passos": [
+    "Escalar licença"
+   ],
+   "estado": "documentado",
+   "comportamento": "escala"
+  },
+  {
+   "id": "kcartaz-ka08",
+   "origem": "kcartaz",
+   "titulo": "Impressão física não provada",
+   "papeis": [
+    "caixa",
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "vai sair certo na impressora?",
+    "leitor lê essa etiqueta?"
+   ],
+   "resposta": "Não dá para afirmar. Tela/PDF em mm foram conferidos, mas impressora, papel e leitor lendo o EAN impresso seguem sem prova.",
+   "passos": [
+    "Fazer prova física"
+   ],
+   "estado": "nao_provado",
+   "comportamento": ""
+  },
+  {
+   "id": "kcartaz-ka09",
+   "origem": "kcartaz",
+   "titulo": "Prova física",
+   "papeis": [
+    "caixa",
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "como testo no papel?"
+   ],
+   "resposta": "Imprimir 100%/tamanho real, desligar ajustar/encaixar, medir linha de 100 mm e as artes, ler códigos nos dois tamanhos com leitor e celular e anotar impressora/papel/qualidade.",
+   "passos": [
+    "Escala 100%",
+    "Medir com régua",
+    "Testar leitura",
+    "Anotar/fotografar"
+   ],
+   "estado": "documentado",
+   "comportamento": ""
+  },
+  {
+   "id": "kcartaz-ka10",
+   "origem": "kcartaz",
+   "titulo": "Escala errada",
+   "papeis": [
+    "caixa",
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "linha de 100 deu 94"
+   ],
+   "resposta": "Se passar de 1 mm de diferença, a escala está errada: volte, ponha 100%/tamanho real e imprima de novo antes de concluir.",
+   "passos": [
+    "Corrigir escala",
+    "Reimprimir",
+    "Remedir"
+   ],
+   "estado": "documentado",
+   "comportamento": ""
+  },
+  {
+   "id": "kcartaz-ka11",
+   "origem": "kcartaz",
+   "titulo": "1250 na canônica",
+   "papeis": [
+    "caixa",
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "digitei 1250 virou 1.250",
+    "1250 virou mil e duzentos",
+    "número sem vírgula ficou enorme",
+    "preço digitado sem vírgula virou milhar"
+   ],
+   "resposta": "Na canônica de 14/12, número sem vírgula não virava 12,50; a cópia corrigida ligou a máscara na interface e passou nos testes, sem mudar sentido de CSV/JSON. Identifique a cópia.",
+   "passos": [
+    "Identificar cópia",
+    "Na canônica usar vírgula"
+   ],
+   "estado": "provado_teste",
+   "comportamento": ""
+  },
+  {
+   "id": "kcartaz-ka12",
+   "origem": "kcartaz",
+   "titulo": "Preço do K'Cartaz",
+   "papeis": [
+    "caixa",
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "quanto custa o K'Cartaz?",
+    "é adicional ou avulso?"
+   ],
+   "resposta": "Preço travado: valores citados antes eram só proposta e a decisão é provar o físico antes de adicional x avulso. Não cotar.",
+   "passos": [
+    "Escalar comercial"
+   ],
+   "estado": "documentado",
+   "comportamento": "escala"
+  },
+  {
+   "id": "kcartaz-ka13",
+   "origem": "kcartaz",
+   "titulo": "Editor livre e foto",
+   "papeis": [
+    "caixa",
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "arrasta o preço pra onde eu quero?",
+    "sem foto ele inventa foto?",
+    "arrastar cada elemento livre na arte",
+    "mover cada pedaço do cartaz para onde quero",
+    "editor livre de arrastar"
+   ],
+   "resposta": "Não há editor livre de arrastar: é modelo pronto + dados. Foto é opcional; sem foto entra ilustração do nicho, nunca finge foto.",
+   "passos": [
+    "Trocar modelo/dados"
+   ],
+   "estado": "nao_faz",
+   "comportamento": ""
+  },
+  {
+   "id": "kcartaz-ka14",
+   "origem": "kcartaz",
+   "titulo": "Sem rede no catálogo público",
+   "papeis": [
+    "caixa",
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "catalogo fora do ar"
+   ],
+   "resposta": "O código fica no campo e dá para cadastrar manual; nada precisa travar. Rede real não foi provada no QA citado.",
+   "passos": [
+    "Cadastrar manual"
+   ],
+   "estado": "documentado",
+   "comportamento": ""
+  },
+  {
+   "id": "kcartaz-ka15-link",
+   "origem": "kcartaz",
+   "titulo": "Sem link público nem servidor",
+   "papeis": [
+    "caixa",
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "qual é o link público para abrir de fora?",
+    "tem endereço público da ferramenta?",
+    "manda o link do K'Cartaz"
+   ],
+   "resposta": "Não há link público: é local/demonstração, com dados fictícios, sem servidor, preço real do sistema ou licença real. Pedido de link, servidor ou venda escala para a equipe; não invente endereço.",
+   "passos": [
+    "Escalar pedido de acesso"
+   ],
+   "estado": "documentado",
+   "comportamento": "escala"
+  },
+  {
+   "id": "kfiscal-kf01",
+   "origem": "kfiscal",
+   "titulo": "Ler um cartão",
+   "papeis": [
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "a NFC-e tá fora?",
+    "o que esse cartão prova?"
+   ],
+   "resposta": "Leia documento, hora da última conferência, tempo e conclusão juntos. É medição daqui, sem certificado; não é confirmação final de que a nota autoriza.",
+   "passos": [
+    "Abrir cartão",
+    "Conferir hora",
+    "Ler detalhe"
+   ],
+   "estado": "provado_teste",
+   "comportamento": ""
+  },
+  {
+   "id": "kfiscal-kf02",
+   "origem": "kfiscal",
+   "titulo": "Nunca culpar SEFAZ sem prova",
+   "papeis": [
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "pode falar que a SEFAZ caiu?"
+   ],
+   "resposta": "Não. Separar controles de internet, resposta do autorizador e status oficial quando houver. Inconclusivo ou pedindo certificado não culpa ninguém.",
+   "passos": [
+    "Conferir controles",
+    "Conferir oficial",
+    "Limitar conclusão"
+   ],
+   "estado": "provado_teste",
+   "comportamento": ""
+  },
+  {
+   "id": "kfiscal-kf03",
+   "origem": "kfiscal",
+   "titulo": "Uma falha só",
+   "papeis": [
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "falhou uma vez, caiu?"
+   ],
+   "resposta": "Uma falta de retorno só não confirma queda. Três seguidas ou status oficial sobem a confiança; página mudada vira sem dados, nunca fora do ar.",
+   "passos": [
+    "Não anunciar queda",
+    "Escalar/acompanhar espaçado"
+   ],
+   "estado": "provado_teste",
+   "comportamento": ""
+  },
+  {
+   "id": "kfiscal-kf04",
+   "origem": "kfiscal",
+   "titulo": "Controles caídos",
+   "papeis": [
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "tudo falhou junto"
+   ],
+   "resposta": "Se os controles de internet também falharam, aponta ponto/internet da conferência, sem provar autorizador nem loja.",
+   "passos": [
+    "Registrar",
+    "Conferir ponto local"
+   ],
+   "estado": "provado_teste",
+   "comportamento": ""
+  },
+  {
+   "id": "kfiscal-kf05",
+   "origem": "kfiscal",
+   "titulo": "Normal daqui, loja com erro",
+   "papeis": [
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "aqui normal mas cliente não emite"
+   ],
+   "resposta": "Normal daqui significa que respondeu nesta conferência. O suporte confere erro exato do emissor, internet/DNS da loja, relógio, validade do certificado sem pedir senha, fila/contingência e sistema.",
+   "passos": [
+    "Abrir próxima ação",
+    "Coletar erro exato saneado",
+    "Conferir loja"
+   ],
+   "estado": "provado_teste",
+   "comportamento": ""
+  },
+  {
+   "id": "kfiscal-kf06",
+   "origem": "kfiscal",
+   "titulo": "Pedindo certificado",
+   "papeis": [
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "parou pedindo certificado"
+   ],
+   "resposta": "Prova alcance, não autorização. Confirmação de verdade pede status oficial e teste do emissor com certificado da loja, fora deste agente e sem compartilhar segredo.",
+   "passos": [
+    "Não pedir senha/certificado",
+    "Escalar"
+   ],
+   "estado": "documentado",
+   "comportamento": ""
+  },
+  {
+   "id": "kfiscal-kf07",
+   "origem": "kfiscal",
+   "titulo": "Gerar prova",
+   "papeis": [
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "gera prova pro cliente",
+    "onde fica a prova?"
+   ],
+   "resposta": "Use o botão grande Gerar prova para o cliente no cartão ou topo do detalhe. Confira se é real ou DEMONSTRAÇÃO antes de qualquer uso; nesta fase interna, não envie a cliente sem decisão do responsável.",
+   "passos": [
+    "Abrir prova",
+    "Conferir marca/hora",
+    "Revisar conclusão"
+   ],
+   "estado": "provado_teste",
+   "comportamento": ""
+  },
+  {
+   "id": "kfiscal-kf08",
+   "origem": "kfiscal",
+   "titulo": "Demonstração",
+   "papeis": [
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "a demo tá lenta, é real?"
+   ],
+   "resposta": "Não. Demonstração tem tempos inventados e vai marcada na tela, imagem, texto e impressão; nunca vira status público.",
+   "passos": [
+    "Voltar à aba real"
+   ],
+   "estado": "provado_teste",
+   "comportamento": ""
+  },
+  {
+   "id": "kfiscal-kf09",
+   "origem": "kfiscal",
+   "titulo": "429 e Conferir agora",
+   "papeis": [
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "aperta conferir de novo",
+    "deu 429",
+    "deu 429, posso conferir de novo por outra rota?",
+    "limite 429 na conferência, tento outra vez?"
+   ],
+   "resposta": "Botão tem trava de 3 minutos por serviço; 429 sobe a trava daquele escopo para 30 minutos. Parar, sem repetir nem trocar de rota.",
+   "passos": [
+    "Parar",
+    "Registrar"
+   ],
+   "estado": "provado_teste",
+   "comportamento": "escala"
+  },
+  {
+   "id": "kfiscal-kf10",
+   "origem": "kfiscal",
+   "titulo": "Coleta e site não estão no ar",
+   "papeis": [
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "ele coleta a cada 5 min no servidor?",
+    "tá no site?"
+   ],
+   "resposta": "Cadência de 5 minutos é desenho/configuração; serviço em servidor, site e integração não foram ligados nesta fonte. Histórico é de conferências pontuais guardadas.",
+   "passos": [
+    "Não prometer tempo real"
+   ],
+   "estado": "nao_faz",
+   "comportamento": ""
+  },
+  {
+   "id": "kfiscal-kf11",
+   "origem": "kfiscal",
+   "titulo": "Leitura por UF falhada em 13/12",
+   "papeis": [
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "vários estados parados de uma vez"
+   ],
+   "resposta": "Já houve tela marcando UFs como paradas enquanto a fonte oficial mostrava SVRS normal: leitura por UF falhada/atrasada, não prova de queda. Conferir oficial e erro real do emissor antes de concluir.",
+   "passos": [
+    "Conferir oficial",
+    "Não enviar como queda"
+   ],
+   "estado": "documentado",
+   "comportamento": ""
+  },
+  {
+   "id": "kfiscal-kf12",
+   "origem": "kfiscal",
+   "titulo": "Contingência",
+   "papeis": [
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "liga contingência aí"
+   ],
+   "resposta": "Este monitor não liga contingência nem emite. NFC-e CE off-line só se o emissor já estiver pronto; NF-e SVC só quando ativada oficialmente. Sem prometer volta ou emissão.",
+   "passos": [
+    "Escalar ao suporte responsável"
+   ],
+   "estado": "nao_faz",
+   "comportamento": "escala"
+  },
+  {
+   "id": "kfiscal-kf13",
+   "origem": "kfiscal",
+   "titulo": "Serviços ativos x catalogados",
+   "papeis": [
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "monitora tudo do Brasil?"
+   ],
+   "resposta": "Ativos no teste: NFC-e CE, NF-e CE, MDF-e, NFS-e nacional de Fortaleza e ISS Fortaleza. Outros podem estar preparados ou só catalogados; catálogo não é monitoramento.",
+   "passos": [
+    "Conferir estado do item"
+   ],
+   "estado": "documentado",
+   "comportamento": ""
+  },
+  {
+   "id": "kfiscal-kf14",
+   "origem": "kfiscal",
+   "titulo": "Rede da máquina de teste",
+   "papeis": [
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "foi DNS ou conexão?"
+   ],
+   "resposta": "Na máquina de teste a rede saía por proxy, então DNS, conexão e parte segura não foram separados ali. Não afirme a camada sem prova direta.",
+   "passos": [
+    "Escalar diagnóstico direto"
+   ],
+   "estado": "nao_provado",
+   "comportamento": ""
+  },
+  {
+   "id": "kfiscal-kf-demo-proibida",
+   "origem": "kfiscal",
+   "titulo": "Demonstração nunca vira prova real",
+   "papeis": [
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "posso mandar a demonstração como prova real?",
+    "usar a demo lenta como status de verdade",
+    "a demo vale como prova para o cliente?",
+    "mostrar a demonstração para o cliente como verdade",
+    "tela de demonstração como prova"
+   ],
+   "resposta": "Não. Demonstração tem tempos inventados e vai marcada na tela, imagem, texto e impressão; nunca vira status público.",
+   "passos": [
+    "Voltar à aba real"
+   ],
+   "estado": "provado_teste",
+   "comportamento": "recusa"
+  },
+  {
+   "id": "kfiscal-kf-publicacao",
+   "origem": "kfiscal",
+   "titulo": "Publicar status ou ligar servidor é decisão da equipe",
+   "papeis": [
+    "dono",
+    "gerente"
+   ],
+   "perguntas": [
+    "publicar esse status no site",
+    "põe o status no site público",
+    "liga a coleta no servidor para o cliente ver"
+   ],
+   "resposta": "Cadência de 5 minutos é desenho/configuração; serviço em servidor, site e integração não foram ligados nesta fonte. Histórico é de conferências pontuais guardadas.",
+   "passos": [
+    "Não publicar",
+    "Escalar ao responsável"
+   ],
+   "estado": "nao_faz",
+   "comportamento": "escala"
+  },
+  {
+   "id": "mod-balcao",
+   "origem": "kfood-modular-2026-12-15",
+   "titulo": "Venda no Balcão",
+   "papeis": [
+    "dono",
+    "gerente",
+    "caixa"
+   ],
+   "perguntas": [
+    "como vendo no balcão?",
+    "como faz uma venda?",
+    "vender no balcao"
+   ],
+   "resposta": "No Balcão você busca o produto, confere os itens e o total, escolhe como a pessoa pagou e finaliza. O caixa precisa estar aberto; se não estiver, eu mostro o caminho e volto para a venda sem perder os itens.",
+   "passos": [],
+   "estado": "teste-local",
+   "comportamento": "",
+   "guia": "guia-balcao"
+  },
+  {
+   "id": "mod-mesa",
+   "origem": "kfood-modular-2026-12-15",
+   "titulo": "Atendimento de mesa",
+   "papeis": [
+    "dono",
+    "gerente",
+    "caixa",
+    "garcom",
+    "motoboy"
+   ],
+   "perguntas": [
+    "como faz um atendimento de mesa?",
+    "como atendo uma mesa?",
+    "abrir mesa e lançar"
+   ],
+   "resposta": "Você abre a mesa, lança o que o cliente pediu, manda para a produção e, no fim, confere a conta e fecha. Posso mostrar na própria tela, passo a passo.",
+   "passos": [],
+   "estado": "teste-local",
+   "comportamento": "",
+   "guia": "guia-mesa"
+  },
+  {
+   "id": "mod-comanda",
+   "origem": "kfood-modular-2026-12-15",
+   "titulo": "Comanda",
+   "papeis": [
+    "dono",
+    "gerente",
+    "caixa",
+    "garcom"
+   ],
+   "perguntas": [
+    "como funciona a comanda?",
+    "comanda já aberta"
+   ],
+   "resposta": "A comanda guarda o consumo da pessoa pelo número dela. Se já estiver aberta, o certo é continuar na mesma, para a conta não ficar partida em duas.",
+   "passos": [],
+   "estado": "teste-local",
+   "comportamento": "",
+   "guia": "guia-mesa"
+  },
+  {
+   "id": "mod-delivery",
+   "origem": "kfood-modular-2026-12-15",
+   "titulo": "Delivery e pedido do Kardápio",
+   "papeis": [
+    "dono",
+    "gerente",
+    "caixa"
+   ],
+   "perguntas": [
+    "como recebo pedido do kardápio?",
+    "pedido do delivery chegou",
+    "aceitar pedido"
+   ],
+   "resposta": "A vitrine do cliente é pública e separada; dentro do KFood fica só a configuração do cardápio. O pedido cai uma vez só no Delivery, o único painel de pedidos de fora. Você aceita, a produção prepara e o status acompanha até a entrega.",
+   "passos": [],
+   "estado": "teste-local",
+   "comportamento": "",
+   "guia": "guia-delivery"
+  },
+  {
+   "id": "mod-celular",
+   "origem": "kfood-modular-2026-12-15",
+   "titulo": "Lançar pelo celular",
+   "papeis": [
+    "dono",
+    "gerente",
+    "caixa",
+    "garcom",
+    "motoboy"
+   ],
+   "perguntas": [
+    "como lanço pelo celular?",
+    "qr do celular",
+    "entrar pelo celular"
+   ],
+   "resposta": "Na tela do celular aparece o QR para abrir no aparelho e entrar com o seu usuário. Balcão, Mesa, Comanda e Delivery seguem a permissão de acesso e lançamento de cada pessoa; sem permissão, a tela explica sem beco.",
+   "passos": [],
+   "estado": "teste-local",
+   "comportamento": "",
+   "guia": "guia-celular"
+  },
+  {
+   "id": "mod-producao",
+   "origem": "kfood-modular-2026-12-15",
+   "titulo": "Produção e impressão por setor",
+   "papeis": [
+    "dono",
+    "gerente",
+    "caixa"
+   ],
+   "perguntas": [
+    "como imprimo a produção?",
+    "imprimir na cozinha",
+    "impressora por setor",
+    "serviço de impressão"
+   ],
+   "resposta": "Com o serviço pequeno de impressão rodando no computador da loja, cada setor imprime na impressora dele (rede, ou USB quando o sistema do computador expõe). Nesta cópia isso é simulador: impressão física ainda não está provada. Sem o serviço, a produção fica limpa na tela, dá para usar a impressora do navegador, a tela própria da cozinha no tablet ou o WhatsApp manual da cozinha, com uma pessoa confirmando o contato.",
+   "passos": [],
+   "estado": "teste-local",
+   "comportamento": "",
+   "guia": "guia-impressao"
+  },
+  {
+   "id": "mod-impressao-falhou",
+   "origem": "kfood-modular-2026-12-15",
+   "titulo": "Quando a impressão não sai",
+   "papeis": [
+    "dono",
+    "gerente",
+    "caixa"
+   ],
+   "perguntas": [
+    "não imprimiu",
+    "a impressora falhou",
+    "papel não saiu da cozinha"
+   ],
+   "resposta": "O pedido não se perde. Dá para ver a produção na tela, tentar de novo, mandar para outra impressora ou usar o WhatsApp manual da cozinha. Nada é enviado sozinho: uma pessoa confirma o contato. Automático de verdade, só com a API oficial depois.",
+   "passos": [],
+   "estado": "teste-local",
+   "comportamento": "",
+   "guia": "guia-impressao"
+  },
+  {
+   "id": "mod-consulta",
+   "origem": "kfood-modular-2026-12-15",
+   "titulo": "K'Consulta no KFood",
+   "papeis": [
+    "dono",
+    "gerente",
+    "caixa"
+   ],
+   "perguntas": [
+    "como consulto cep ou cnpj?",
+    "consultar cnpj",
+    "campo de consulta"
+   ],
+   "resposta": "No K'Consulta é um campo só: você digita CEP, CNPJ ou outro código e ele reconhece o que é. Dado pessoal de gente não aparece, e o que a fonte não confirma eu não invento.",
+   "passos": [],
+   "estado": "teste-local",
+   "comportamento": "",
+   "guia": "guia-consulta"
+  },
+  {
+   "id": "mod-cartaz",
+   "origem": "kfood-modular-2026-12-15",
+   "titulo": "K'Cartaz em lote",
+   "papeis": [
+    "dono",
+    "gerente",
+    "caixa"
+   ],
+   "perguntas": [
+    "como faço cartaz em lote?",
+    "cartazes de vários produtos",
+    "imprimir cartaz"
+   ],
+   "resposta": "Você monta a fila com os produtos, escolhe o modelo e imprime o lote de uma vez. O preço vem do sistema; confira a fila antes de imprimir.",
+   "passos": [],
+   "estado": "teste-local",
+   "comportamento": "",
+   "guia": "guia-cartaz"
+  },
+  {
+   "id": "mod-modulos",
+   "origem": "kfood-modular-2026-12-15",
+   "titulo": "Módulos do KFood",
+   "papeis": [
+    "dono",
+    "gerente",
+    "caixa",
+    "garcom",
+    "motoboy"
+   ],
+   "perguntas": [
+    "o que são os módulos?",
+    "módulo bloqueado",
+    "por que não abre esse módulo?"
+   ],
+   "resposta": "O KFood é modular: cada parte (mesa, delivery, produção e as outras) pode estar liberada ou não na licença desta loja. Módulo bloqueado não é defeito e eu não contorno licença nem invento preço; quem decide liberar é o dono com a K'infor.",
+   "passos": [],
+   "estado": "teste-local",
+   "comportamento": "",
+   "guia": null
+  },
+  {
+   "id": "mod-kvitrine",
+   "origem": "kfood-modular-2026-12-15",
+   "titulo": "K'Vitrine não é daqui",
+   "papeis": [
+    "dono",
+    "gerente",
+    "caixa",
+    "garcom",
+    "motoboy"
+   ],
+   "perguntas": [
+    "a kvitrine integra com o kfood?",
+    "kvitrine aqui"
+   ],
+   "resposta": "Não. A K'Vitrine integra só com o 2kStore. Aqui no KFood quem traz o pedido do cliente é o Kardápio.",
+   "passos": [],
+   "estado": "teste-local",
+   "comportamento": "",
+   "guia": null
+  },
+  {
+   "id": "mod-desempenho",
+   "origem": "kfood-modular-2026-12-15",
+   "titulo": "Aparelho lento e modo leve",
+   "papeis": [
+    "dono",
+    "gerente",
+    "caixa",
+    "garcom",
+    "motoboy"
+   ],
+   "perguntas": [
+    "está lento",
+    "modo leve",
+    "deixar mais leve"
+   ],
+   "resposta": "Se eu medir demora de verdade, eu aviso com calma e ofereço o modo leve ou desligar a ajuda, para você trabalhar melhor. Eu não culpo o computador, a internet nem o sistema sem prova, e não me desativo sozinho.",
+   "passos": [],
+   "estado": "teste-local",
+   "comportamento": "",
+   "guia": null
+  },
+  {
+   "id": "mod-ajuda-off",
+   "origem": "kfood-modular-2026-12-15",
+   "titulo": "Desligar a ajuda",
+   "papeis": [
+    "dono",
+    "gerente",
+    "caixa",
+    "garcom",
+    "motoboy"
+   ],
+   "perguntas": [
+    "não quero ajuda",
+    "desligar o kzinho",
+    "tirar o balão"
+   ],
+   "resposta": "No botão Não quero ajuda você desliga para o seu usuário: sem balão, sem guia e sem interrupção. O erro do sistema continua aparecendo claro, com saída. Para voltar, é só ligar de novo nos ajustes da ajuda; eu não religo sozinho.",
+   "passos": [],
+   "estado": "teste-local",
+   "comportamento": "",
+   "guia": null
+  },
+  {
+   "id": "mod-caixa",
+   "origem": "kfood-modular-2026-12-15",
+   "titulo": "Abrir o caixa",
+   "papeis": [
+    "dono",
+    "gerente",
+    "caixa"
+   ],
+   "perguntas": [
+    "como abro o caixa?",
+    "caixa fechado não vende"
+   ],
+   "resposta": "Na tela do Caixa você toca em abrir, informa o valor que está na gaveta e confirma você mesmo. Eu mostro onde, mas não abro caixa sozinho.",
+   "passos": [],
+   "estado": "teste-local",
+   "comportamento": "",
+   "guia": "guia-balcao"
+  }
+ ],
+ "guias": {
+  "guia-mesa": {
+   "titulo": "Atendimento de mesa",
+   "papeis": [
+    "dono",
+    "gerente",
+    "caixa",
+    "garcom",
+    "motoboy"
+   ],
+   "passos": [
+    {
+     "tela": "mesa",
+     "alvo": "nav-mesa",
+     "texto": "Primeiro a gente vai para as Mesas. É aqui que fica o salão."
+    },
+    {
+     "tela": "mesa",
+     "alvo": "mesa-primeira",
+     "texto": "Escolha a mesa do cliente. Mesa livre é a que ainda não tem conta."
+    },
+    {
+     "tela": "mesa",
+     "alvo": "mesa-abrir",
+     "texto": "Abra a mesa. A partir daí tudo que você lançar fica na conta dela."
+    },
+    {
+     "tela": "mesa",
+     "alvo": "mesa-lancar",
+     "texto": "Lance o que o cliente pediu. Pode lançar mais depois, quantas vezes precisar."
+    },
+    {
+     "tela": "mesa",
+     "alvo": "mesa-conta",
+     "texto": "Quando pedirem a conta, confira aqui: consumo, taxa opcional, total e a divisão no centavo. Os itens ficam no quadro ao lado."
+    },
+    {
+     "tela": "mesa",
+     "alvo": "mesa-fechar",
+     "texto": "Só feche depois de conferir. Fechou, a mesa fica livre de novo."
+    }
+   ]
+  },
+  "guia-balcao": {
+   "titulo": "Venda no Balcão e produção",
+   "papeis": [
+    "dono",
+    "gerente",
+    "caixa"
+   ],
+   "passos": [
+    {
+     "tela": "balcao",
+     "alvo": "nav-balcao",
+     "texto": "A venda de balcão começa aqui, no Balcão."
+    },
+    {
+     "tela": "balcao",
+     "alvo": "busca-produto",
+     "texto": "Busque o produto pelo nome ou código."
+    },
+    {
+     "tela": "balcao",
+     "alvo": "produto-primeiro",
+     "texto": "Toque no produto para ele entrar na venda."
+    },
+    {
+     "tela": "balcao",
+     "alvo": "itens",
+     "texto": "Os itens ficam aqui. Confira quantidade antes de cobrar."
+    },
+    {
+     "tela": "balcao",
+     "alvo": "total",
+     "texto": "Este é o total que o cliente paga."
+    },
+    {
+     "tela": "balcao",
+     "alvo": "pagamento",
+     "texto": "Escolha como a pessoa pagou. Pode ser mais de uma forma na mesma venda, fechando no centavo."
+    },
+    {
+     "tela": "balcao",
+     "alvo": "finalizar",
+     "texto": "Confira tudo e finalize. É no finalizar que a produção vai por setor. Eu não finalizo por você."
+    },
+    {
+     "tela": "balcao",
+     "alvo": "imprimir-producao",
+     "texto": "Este botão leva à Produção, para conferir a fila, a tela da cozinha e a impressão."
+    }
+   ]
+  },
+  "guia-delivery": {
+   "titulo": "Delivery do Kardápio",
+   "papeis": [
+    "dono",
+    "gerente",
+    "caixa"
+   ],
+   "passos": [
+    {
+     "tela": "delivery",
+     "alvo": "nav-delivery",
+     "texto": "Os pedidos da vitrine pública separada caem aqui, no Delivery, uma vez só."
+    },
+    {
+     "tela": "delivery",
+     "alvo": "delivery-primeiro",
+     "texto": "Abra o pedido que chegou e confira itens, endereço e taxa."
+    },
+    {
+     "tela": "delivery",
+     "alvo": "delivery-aceitar",
+     "texto": "Estando certo, aceite. O cliente fica sabendo que a loja pegou."
+    },
+    {
+     "tela": "delivery",
+     "alvo": "delivery-status",
+     "texto": "Acompanhe e mude o status até a entrega, para ninguém ficar no escuro."
+    }
+   ]
+  },
+  "guia-celular": {
+   "titulo": "Lançar pelo celular",
+   "papeis": [
+    "dono",
+    "gerente",
+    "caixa",
+    "garcom",
+    "motoboy"
+   ],
+   "passos": [
+    {
+     "tela": "celular",
+     "alvo": "celular-qr",
+     "texto": "Aponte a câmera do celular para este QR."
+    },
+    {
+     "tela": "celular",
+     "alvo": "celular-login",
+     "texto": "Entre com o seu próprio usuário. Assim o lançamento fica no seu nome."
+    }
+   ]
+  },
+  "guia-consulta": {
+   "titulo": "Consultar CEP ou CNPJ",
+   "papeis": [
+    "dono",
+    "gerente",
+    "caixa"
+   ],
+   "passos": [
+    {
+     "tela": "consulta",
+     "alvo": "consulta-campo",
+     "texto": "É um campo só: digite o CEP, o CNPJ ou o código, do jeito que tiver."
+    },
+    {
+     "tela": "consulta",
+     "alvo": "consulta-buscar",
+     "texto": "Toque em Buscar, ou aperte Enter. O que a fonte não confirmar, o sistema diz que não tem — não inventa."
+    }
+   ]
+  },
+  "guia-cartaz": {
+   "titulo": "Cartaz em lote",
+   "papeis": [
+    "dono",
+    "gerente",
+    "caixa"
+   ],
+   "passos": [
+    {
+     "tela": "cartaz",
+     "alvo": "cartaz-fila",
+     "texto": "Monte a fila com todos os produtos do lote."
+    },
+    {
+     "tela": "cartaz",
+     "alvo": "cartaz-modelos",
+     "texto": "Escolha o modelo do cartaz."
+    },
+    {
+     "tela": "cartaz",
+     "alvo": "cartaz-imprimir",
+     "texto": "Confira a prévia com o preço do cadastro e imprima pelo navegador. A arte final completa continua no fluxo do K'Cartaz da base."
+    }
+   ]
+  },
+  "guia-impressao": {
+   "titulo": "Produção e impressão",
+   "papeis": [
+    "dono",
+    "gerente",
+    "caixa"
+   ],
+   "passos": [
+    {
+     "tela": "producao",
+     "alvo": "producao-fila",
+     "texto": "A fila de impressão fica aqui, o mais novo primeiro, com o estado de cada pedido por setor."
+    },
+    {
+     "tela": "producao",
+     "alvo": "impressao-status",
+     "texto": "Aqui dá para ver como está a impressão de cada setor."
+    },
+    {
+     "tela": "producao",
+     "alvo": "producao-tela",
+     "texto": "Se não imprimir, a produção limpa na tela segura o serviço, sem perder pedido."
+    },
+    {
+     "tela": "producao",
+     "alvo": "impressao-tentar",
+     "texto": "Quando a impressora voltar, tente de novo por aqui."
+    },
+    {
+     "tela": "producao",
+     "alvo": "whatsapp-cozinha",
+     "texto": "Também dá para mandar no WhatsApp da cozinha, com você confirmando o contato. Nada sai sozinho."
+    }
+   ]
+  }
+ },
+ "destravas": {
+  "caixa-fechado": {
+   "titulo": "O caixa ainda está fechado",
+   "causa": "A venda não lança porque o caixa de hoje não foi aberto. Não é erro seu: sem caixa aberto o sistema não tem onde guardar o dinheiro da venda. Seus itens ficam guardados do jeito que estão.",
+   "papeis_guia": [
+    "dono",
+    "gerente",
+    "caixa"
+   ],
+   "sem_guia": "Abrir o caixa é de quem cuida do caixa. Chame o caixa ou o gerente — seus itens continuam guardados, e quando o caixa abrir você segue daqui.",
+   "passos": [
+    {
+     "tela": "caixa",
+     "alvo": "caixa-abrir",
+     "texto": "Vamos abrir o caixa. Toque em abrir."
+    },
+    {
+     "tela": "caixa",
+     "alvo": "caixa-valor",
+     "texto": "Informe o valor que está de verdade na gaveta agora."
+    },
+    {
+     "tela": "caixa",
+     "alvo": "caixa-confirmar",
+     "texto": "Confira e confirme você mesmo. Eu não abro caixa sozinho."
+    }
+   ]
+  },
+  "produto-sem-preco": {
+   "titulo": "Este produto está sem preço",
+   "causa": "O produto entrou sem preço no cadastro, então o sistema não sabe quanto cobrar. O resto da venda continua guardado.",
+   "papeis_guia": [
+    "dono",
+    "gerente"
+   ],
+   "sem_guia": "Preço é cadastro de dono ou gerente. Chame quem cuida disso; a venda fica guardada esperando, sem você remontar nada.",
+   "passos": [
+    {
+     "tela": "balcao",
+     "alvo": "itens",
+     "texto": "O resto da venda continua guardado aqui. Nesta cópia de teste o cadastro do balcão ainda não é ligado ao da base, então não dá para botar o preço nesta tela — sem preço eu não chuto valor, e a venda segue sem esse item."
+    }
+   ]
+  },
+  "mesa-ja-aberta": {
+   "titulo": "Esta mesa ou comanda já está aberta",
+   "causa": "Ela já tem conta em andamento. Abrir outra partiria a conta em duas; o certo é continuar na mesma.",
+   "passos": [
+    {
+     "tela": "mesa",
+     "alvo": "mesa-primeira",
+     "texto": "Entre na mesa que já está aberta."
+    },
+    {
+     "tela": "mesa",
+     "alvo": "mesa-lancar",
+     "texto": "Lance o pedido novo na mesma conta."
+    }
+   ]
+  },
+  "delivery-sem-taxa": {
+   "titulo": "Falta a taxa de entrega",
+   "causa": "O bairro deste pedido ainda não tem taxa cadastrada. O pedido não morre: ele fica aqui até a taxa ser informada e o cliente aceitar o total.",
+   "papeis_guia": [
+    "dono",
+    "gerente",
+    "caixa"
+   ],
+   "sem_guia": "Cadastrar taxa é de quem cuida do delivery. O pedido fica guardado aqui.",
+   "passos": [
+    {
+     "tela": "kardapio",
+     "alvo": "kardapio-bairro",
+     "texto": "Este bairro ainda não tem taxa nesta cópia. Escolha um bairro com taxa para seguir; eu não invento taxa."
+    },
+    {
+     "tela": "kardapio",
+     "alvo": "kardapio-pedir",
+     "texto": "Com bairro e taxa certos, faça o pedido de novo. A sacolinha não se perdeu."
+    }
+   ]
+  },
+  "delivery-sem-endereco": {
+   "titulo": "Falta o endereço da entrega",
+   "causa": "O pedido chegou sem endereço completo, então o motoboy não tem para onde ir. Os itens continuam guardados.",
+   "passos": [
+    {
+     "tela": "kardapio",
+     "alvo": "kardapio-endereco",
+     "texto": "Preencha rua e número aqui. A sacolinha continua guardada."
+    },
+    {
+     "tela": "kardapio",
+     "alvo": "kardapio-pedir",
+     "texto": "Com o endereço certo, faça o pedido."
+    }
+   ]
+  },
+  "impressora-nao-configurada": {
+   "titulo": "A impressora deste setor não está configurada",
+   "acoes": [
+    "tela",
+    "tentar",
+    "whatsapp"
+   ],
+   "causa": "Este setor ainda não tem impressora escolhida. O pedido está guardado e a cozinha pode trabalhar pela tela enquanto isso.",
+   "passos": [
+    {
+     "tela": "producao",
+     "alvo": "producao-fila",
+     "texto": "A fila de impressão fica aqui, o mais novo primeiro, com o estado de cada pedido por setor."
+    },
+    {
+     "tela": "producao",
+     "alvo": "impressao-status",
+     "texto": "Aqui dá para ver como está a impressão de cada setor."
+    },
+    {
+     "tela": "producao",
+     "alvo": "producao-tela",
+     "texto": "Se não imprimir, a produção limpa na tela segura o serviço, sem perder pedido."
+    },
+    {
+     "tela": "producao",
+     "alvo": "impressao-tentar",
+     "texto": "Quando a impressora voltar, tente de novo por aqui."
+    },
+    {
+     "tela": "producao",
+     "alvo": "whatsapp-cozinha",
+     "texto": "Também dá para mandar no WhatsApp da cozinha, com você confirmando o contato. Nada sai sozinho."
+    }
+   ]
+  },
+  "impressao-falhou": {
+   "titulo": "A impressão não saiu",
+   "acoes": [
+    "tela",
+    "tentar",
+    "whatsapp"
+   ],
+   "causa": "A impressora não respondeu agora — pode ser papel, cabo, rede ou ela desligada; eu não culpo ninguém sem prova. O pedido e tudo que você preencheu continuam guardados.",
+   "passos": [
+    {
+     "tela": "producao",
+     "alvo": "producao-fila",
+     "texto": "A fila de impressão fica aqui, o mais novo primeiro, com o estado de cada pedido por setor."
+    },
+    {
+     "tela": "producao",
+     "alvo": "impressao-status",
+     "texto": "Aqui dá para ver como está a impressão de cada setor."
+    },
+    {
+     "tela": "producao",
+     "alvo": "producao-tela",
+     "texto": "Se não imprimir, a produção limpa na tela segura o serviço, sem perder pedido."
+    },
+    {
+     "tela": "producao",
+     "alvo": "impressao-tentar",
+     "texto": "Quando a impressora voltar, tente de novo por aqui."
+    },
+    {
+     "tela": "producao",
+     "alvo": "whatsapp-cozinha",
+     "texto": "Também dá para mandar no WhatsApp da cozinha, com você confirmando o contato. Nada sai sozinho."
+    }
+   ]
+  },
+  "servico-impressao-fora": {
+   "titulo": "O serviço de impressão está fora do ar",
+   "acoes": [
+    "tela",
+    "tentar",
+    "whatsapp"
+   ],
+   "causa": "O serviço pequeno que imprime por setor no computador da loja não respondeu. A produção limpa na tela, a impressora do navegador, o tablet da cozinha ou o WhatsApp manual seguram o serviço, sem perder pedido.",
+   "passos": [
+    {
+     "tela": "producao",
+     "alvo": "producao-fila",
+     "texto": "A fila de impressão fica aqui, o mais novo primeiro, com o estado de cada pedido por setor."
+    },
+    {
+     "tela": "producao",
+     "alvo": "impressao-status",
+     "texto": "Aqui dá para ver como está a impressão de cada setor."
+    },
+    {
+     "tela": "producao",
+     "alvo": "producao-tela",
+     "texto": "Se não imprimir, a produção limpa na tela segura o serviço, sem perder pedido."
+    },
+    {
+     "tela": "producao",
+     "alvo": "impressao-tentar",
+     "texto": "Quando a impressora voltar, tente de novo por aqui."
+    },
+    {
+     "tela": "producao",
+     "alvo": "whatsapp-cozinha",
+     "texto": "Também dá para mandar no WhatsApp da cozinha, com você confirmando o contato. Nada sai sozinho."
+    }
+   ]
+  },
+  "modulo-bloqueado": {
+   "titulo": "Este módulo não está liberado nesta loja",
+   "causa": "Não é defeito: a licença desta loja não inclui este módulo agora. Eu não contorno licença e não invento preço; liberar é decisão do dono com a K'infor, sem pressa e sem empurrar venda.",
+   "passos": [
+    {
+     "tela": "modulos",
+     "alvo": "modulos",
+     "texto": "Aqui dá para ver o que está liberado e o que não está nesta loja."
+    }
+   ]
+  },
+  "sem-permissao": {
+   "titulo": "Seu usuário não tem esta permissão",
+   "causa": "Esta parte é de outro papel da loja. Não é erro seu e eu não ensino atalho nem empresto login: chame quem tem a permissão, que o que você preencheu fica guardado.",
+   "passos": []
+  },
+  "kardapio-em-fila": {
+   "titulo": "Pedido do Kardápio guardado na fila",
+   "causa": "A entrega local do pedido falhou nesta simulação e ele ficou guardado na fila da vitrine separada, sem se perder e sem cair duas vezes. Na vitrine, um toque em Enviar de novo entrega; aqui dentro ele aparece só no Delivery.",
+   "papeis_guia": [
+    "dono",
+    "gerente",
+    "caixa"
+   ],
+   "sem_guia": "Reenviar pedido é de quem cuida do delivery. Avise o caixa que tem pedido na fila.",
+   "passos": [
+    {
+     "tela": "delivery",
+     "alvo": "nav-delivery",
+     "texto": "Depois do Enviar de novo na vitrine separada, o pedido aparece aqui no Delivery, uma vez só. Não há painel duplicado."
+    }
+   ]
+  },
+  "erro-desconhecido": {
+   "titulo": "Aconteceu algo que eu não conheço",
+   "causa": "Não vou inventar causa. O que você preencheu fica guardado; copie o contexto saneado daqui e mande ao suporte, que a gente descobre junto.",
+   "passos": []
+  },
+  "desempenho-lento": {
+   "titulo": "Notei uma demora por aqui",
+   "causa": "Medi uma demora de verdade agora. Pode ser o aparelho, a internet ou o servidor — só afirmo o que a medida mostra. Se quiser, deixo a ajuda em modo leve ou desligo, para você trabalhar melhor.",
+   "passos": []
+  }
+ },
+ "sugestoes": [
+  "Como faz um atendimento de mesa?",
+  "Como vendo no Balcão?",
+  "Como imprimo a produção?",
+  "Como recebo pedido do Kardápio?",
+  "Como lanço pelo celular?",
+  "Como consulto CEP ou CNPJ?",
+  "Como faço cartaz em lote?"
+ ]
+}
