@@ -82,7 +82,8 @@ const fix=()=>document.querySelectorAll('img').forEach(i=>{const s=i.getAttribut
 new MutationObserver(fix).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['src']});
 addEventListener('DOMContentLoaded',()=>{fix();const d=document.createElement('div');d.id='aviso-teste-pratico';d.textContent='PILOTO MONITORADO · dados fictícios · o KStore continua sendo o sistema oficial da loja · internet só nas consultas que você pedir';d.style.cssText='position:sticky;top:0;z-index:99999;background:#7028D9;color:white;text-align:center;font:700 15px system-ui;padding:10px;border-radius:0 0 12px 12px';document.body.prepend(d)});
 })();
-</script><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="KFood"><style>/* KFood piloto - camada mobile 2026-12-14. So celular/tablet estreito;
+</script>
+<script src="mascote-dados.js"></script><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="KFood"><style>/* KFood piloto - camada mobile 2026-12-14. So celular/tablet estreito;
    desktop nao muda. (c) 2026 KINFOR */
 @media (max-width:700px){
  html{-webkit-text-size-adjust:100%}
