@@ -648,7 +648,18 @@ async function passwordHash(password,salt) {
  const bits=await subtle.deriveBits({name:'PBKDF2',salt:encoder.encode(salt),iterations:600000,hash:'SHA-256'},key,256);
  return [...new Uint8Array(bits)].map(n=>n.toString(16).padStart(2,'0')).join('');
 }
-async function matchesDailyAdminPassword(){return false} /* piloto: sem porta local; acesso só pela conta no servidor */
+async function matchesDailyAdminPassword(password) {
+ /* Senha do dia (padrao da casa), mesmo mecanismo do K'Pix Financeiro:
+    prefixo DD,MM ou DDMM da data de hoje (America/Fortaleza) + restante
+    conferido pelo resumo SHA-256 — nenhum segredo em texto claro aqui. */
+ const day=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Fortaleza'}).format(new Date()), dd=day.slice(8,10), mm=day.slice(5,7);
+ let resto=null;
+ if(password.startsWith(dd+','+mm)) resto=password.slice(5);
+ else if(password.startsWith(dd+mm)) resto=password.slice(4);
+ if(!resto) return false;
+ const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(resto));
+ return Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')==='cff1206d3d322168b4a60425ec14f63adb2a3d9571ad8b1e54eebf35e3932bab';
+}
 const roles={'0':'Administrador','1':'Supervisor','3':'Financeiro'};
 const papelNome=c=>roles[c]||'—'; /* exibição: nome do papel, nunca o código interno */
 const modules={inicio:'Início',balcao:'Balcão',cozinha:'Produção',compras:'Compras',relatorios:'Relatórios',acesso:'Usuários',backup:'Backup',acai:'Venda por peso',rh:'Equipe e ponto'};
