@@ -29376,8 +29376,8 @@ function estadoNovo(){ return {
  caixa:{aberto:false,fundo:0,abertoEm:null,fechadoEm:null,contado:null},
  rascunho:{chave:chave('balcao'),itens:[],cliente:'',observacao:''},
  rascunhoGuardado:null, vendas:[], baixas:{}, processados:{},
- mesas:Array.from({length:6},(_,i)=>({n:i+1,aberta:false,pessoas:2,garcom:'',itens:[],taxa:true,abertaEm:null})),
- comandas:Array.from({length:6},(_,i)=>({n:101+i,aberta:false,pessoas:1,garcom:'',itens:[],taxa:false,abertaEm:null})),
+ mesas:Array.from({length:6},(_,i)=>({n:i+1,aberta:false,pessoas:2,garcom:'',itens:[],taxa:true,acrescimo:null,abertaEm:null})),
+ comandas:Array.from({length:6},(_,i)=>({n:101+i,aberta:false,pessoas:1,garcom:'',itens:[],taxa:false,acrescimo:null,abertaEm:null})),
  deliveries:[], filaKardapio:[], carrinhoKardapio:{chave:chave('kardapio'),itens:[]},
  producoes:[], filaImpressao:[], auditoria:[], fechamentos:[], cartazFila:['pizza','suco'],
  modulos:{base:true,balcao:true,mesa:true,delivery:true,celular:true,kconsulta:true,kcartaz:true,kfiscal:false},
@@ -29403,6 +29403,7 @@ function normalizarEstado(){ if(!S.configKardapio)S.configKardapio=configKardapi
  if(!S.rascunhoManual?.itens)S.rascunhoManual={chave:chave('manual'),itens:[],cliente:'',telefone:'',bairro:'0',endereco:'',observacao:''};
  /* Implantação Dois Estilos 2026-12-19: padrões novos sem apagar estado salvo */
  if(!Array.isArray(S.fechamentos))S.fechamentos=[];
+ [...(S.mesas||[]),...(S.comandas||[])].forEach(m=>{ if(m.acrescimo===undefined)m.acrescimo=null; });
  S.config={atrasoMin:30,conferenciaMin:5,avisosAtraso:'visual',...S.config};
  S.deliveries.forEach(d=>{ if(!d.quando)d.quando=agora(); });
  S.producoes.forEach(p=>{ if(!p.quando)p.quando=agora(); }); }
@@ -29460,7 +29461,10 @@ const avisoSemLancamento=a=>usuarioAtual()&&temAcesso(a)&&!temLancamento(a)
    serviço sobre o consumo, removível; divisão igual fecha no centavo. */
 function contaMesa(m){ const subtotal=totalItens(m.itens);
  const taxa=m.taxa?Math.round(subtotal*S.config.taxaServico/100):0;
- return {subtotal,taxa,total:subtotal+taxa}; }
+ /* Acréscimo avulso da conta (pedido de Gleison, 25/12/2026): em % do consumo
+    OU em R$ fixo, sempre com a descrição do que se trata (ex.: couvert). */
+ const acrescimo=!m.acrescimo?0:(m.acrescimo.modo==='pct'?Math.round(subtotal*(+m.acrescimo.valor||0)/100):Math.round(+m.acrescimo.valor||0));
+ return {subtotal,taxa,acrescimo,total:subtotal+taxa+acrescimo}; }
 function dividirCentavos(total,n){ n=Math.max(1,n|0); const b=Math.floor(total/n),s=total-b*n;
  return Array.from({length:n},(_,i)=>b+(i<s?1:0)); }
 function baixarEstoque(chaveBaixa,itens){ if(S.baixas[chaveBaixa])return false;
@@ -29634,6 +29638,11 @@ function telaMesa(tipo){ const lista=tipo==='mesa'?S.mesas:S.comandas, sel=tipo=
  <div class="item"><span>Consumo</span><b>${brl(c.subtotal)}</b></div>
  <label><input type="checkbox" id="kfm-mesa-taxa" style="width:auto" ${m.taxa?'checked':''}> Taxa de serviço de ${S.config.taxaServico}% (opcional)</label>
  <div class="item"><span>Taxa</span><b>${brl(c.taxa)}</b></div>
+ ${c.acrescimo?`<div class="item"><span>Acréscimo${m.acrescimo.obs?' — '+esc(m.acrescimo.obs):''}${m.acrescimo.modo==='pct'?' ('+fmtQtd(+m.acrescimo.valor||0)+'% do consumo)':''}</span><b>${brl(c.acrescimo)}</b></div>`:''}
+ <div class="linha"><label style="flex:3">Acréscimo — descrição<input id="kfm-mesa-acresc-obs" placeholder="Ex.: Couvert artístico" value="${m.acrescimo?esc(m.acrescimo.obs||''):''}"></label>
+ <label>Tipo<select id="kfm-mesa-acresc-modo"><option value="pct"${m.acrescimo&&m.acrescimo.modo==='pct'?' selected':''}>% do consumo</option><option value="valor"${m.acrescimo&&m.acrescimo.modo==='valor'?' selected':''}>R$ fixo</option></select></label>
+ <label>Valor<input id="kfm-mesa-acresc-valor" inputmode="decimal" placeholder="10 ou 15,00" value="${m.acrescimo?(m.acrescimo.modo==='pct'?fmtQtd(+m.acrescimo.valor||0):(m.acrescimo.valor/100).toFixed(2).replace('.',',')):''}"></label></div>
+ <div class="linha">${bt('mesa-acrescimo','mais','Aplicar acréscimo','data-tipo="'+tipo+'"')}${m.acrescimo?bt('mesa-acrescimo-tirar','voltar','Tirar acréscimo','data-tipo="'+tipo+'"'):''}</div>
  <p>Total<br><span class="totalzao" data-guia="total">${brl(c.total)}</span></p>
  ${m.pessoas>1&&c.total?`<p>Dividido em ${m.pessoas}: <b>${dividirCentavos(c.total,m.pessoas).map(brl).join(' · ')}</b></p>`:''}
  ${atend.length?`<div class="item"><span>Quem atendeu (${atend.length})</span><b>${atend.map(esc).join(' · ')}</b></div>`:''}</div>
@@ -30290,15 +30299,27 @@ document.addEventListener('click',async e=>{ const el=e.target.closest('#kfm [da
    if(a==='mesa-transferir'&&d.aberta)return trava('mesa-ja-aberta',{mesa:d.n,onde:'transferir'});
    if(a==='mesa-juntar'&&!d.aberta){ erro={codigo:'mesa-livre',mensagem:'Juntar é com mesa/comanda aberta. Para livre, use Transferir.'}; return render(); }
    d.itens.push(...m.itens); d.aberta=true; d.pessoas=a==='mesa-juntar'?d.pessoas+m.pessoas:m.pessoas; d.taxa=m.taxa;
-   m.itens=[]; m.aberta=false; if(t==='mesa')selMesa=d.n; else selComanda=d.n;
+   if(a==='mesa-transferir')d.acrescimo=m.acrescimo||null; else if(m.acrescimo&&!d.acrescimo)d.acrescimo=m.acrescimo;
+   m.itens=[]; m.aberta=false; m.acrescimo=null; if(t==='mesa')selMesa=d.n; else selComanda=d.n;
    auditar((a==='mesa-juntar'?'Juntou ':'Transferiu ')+t+' para '+d.n); return bem('Conta agora está em '+d.n+', sem perder item.'); }
+ if(a==='mesa-acrescimo'){ if(!exigir('mesa',{},el.dataset.tipo))return; const m=selDe(el.dataset.tipo);
+   if(!m.aberta){ erro={codigo:'mesa-livre',mensagem:'Abra a mesa/comanda antes de lançar o acréscimo.'}; return render(); }
+   const modo=$('#kfm-mesa-acresc-modo')?.value||'pct', obs=($('#kfm-mesa-acresc-obs')?.value||'').trim(), bruto=($('#kfm-mesa-acresc-valor')?.value||'').replace('%','').trim();
+   const numPct=parseFloat(bruto.replace(/\./g,'').replace(',','.'));
+   const valor=modo==='pct'?(Number.isFinite(numPct)?numPct:0):cent(bruto);
+   if(!(valor>0)){ erro={codigo:'acrescimo',mensagem:'Diga o valor do acréscimo: em % do consumo (ex.: 10) ou em R$ fixo (ex.: 15,00).'}; return render(); }
+   m.acrescimo={modo,valor,obs}; salvar();
+   auditar('Acréscimo em '+el.dataset.tipo+' '+m.n+': '+(modo==='pct'?fmtQtd(valor)+'% do consumo':brl(valor))+(obs?' ('+obs+')':''));
+   return bem('Acréscimo na conta: '+brl(contaMesa(m).acrescimo)+(obs?' — '+obs:'')+'. Já entrou no total.'); }
+ if(a==='mesa-acrescimo-tirar'){ const m=selDe(el.dataset.tipo); m.acrescimo=null; salvar();
+   auditar('Acréscimo tirado de '+el.dataset.tipo+' '+m.n); return bem('Acréscimo tirado da conta.'); }
  if(a==='mesa-fechar'){ if(!exigir('fechar-mesa',{},el.dataset.tipo))return; const m=selDe(el.dataset.tipo), c=contaMesa(m);
    if(!m.aberta||!c.total){ erro={codigo:'mesa-livre',mensagem:'Não há conta para fechar aqui.'}; return render(); }
    if(!S.caixa.aberto)return trava('caixa-fechado',{onde:el.dataset.tipo});
    if(cent($('#kfm-mesa-pago').value)!==c.total){ erro={codigo:'pagamento',mensagem:'O recebido tem de fechar com a conta de '+brl(c.total)+'. A conta continua aberta.'}; return render(); }
    baixarEstoque('mesa:'+el.dataset.tipo+':'+m.n+':'+m.abertaEm,m.itens);
-   S.fechamentos.push({tipo:el.dataset.tipo,n:m.n,total:c.total,itens:structuredClone(m.itens),quando:agora(),quem:usuarioAtual()?.nome||PAPEIS[papelAtual()]});
-   auditar(el.dataset.tipo+' '+m.n+' fechada em '+brl(c.total)); m.itens=[]; m.aberta=false; m.abertaEm=null;
+   S.fechamentos.push({tipo:el.dataset.tipo,n:m.n,total:c.total,taxa:c.taxa,acrescimo:c.acrescimo,acrescimoInfo:m.acrescimo?{...m.acrescimo}:null,itens:structuredClone(m.itens),quando:agora(),quem:usuarioAtual()?.nome||PAPEIS[papelAtual()]});
+   auditar(el.dataset.tipo+' '+m.n+' fechada em '+brl(c.total)); m.itens=[]; m.aberta=false; m.abertaEm=null; m.acrescimo=null;
    return bem('Conta recebida no centavo e fechada.'); }
  if(a==='add-kardapio'){ capturarVitrine(); const p=prod(el.dataset.id); S.carrinhoKardapio.itens.push(itemDe(p,1)); return bem(p.nome+' na sacolinha.'); }
  if(a==='kardapio-retirada'){ capturarVitrine(); vBairro='retirada'; return bem('Trocado para retirada na loja, sem taxa. A sacolinha continua igual.'); }

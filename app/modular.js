@@ -103,8 +103,8 @@ function estadoNovo(){ return {
  caixa:{aberto:false,fundo:0,abertoEm:null,fechadoEm:null,contado:null},
  rascunho:{chave:chave('balcao'),itens:[],cliente:'',observacao:''},
  rascunhoGuardado:null, vendas:[], baixas:{}, processados:{},
- mesas:Array.from({length:6},(_,i)=>({n:i+1,aberta:false,pessoas:2,garcom:'',itens:[],taxa:true,abertaEm:null})),
- comandas:Array.from({length:6},(_,i)=>({n:101+i,aberta:false,pessoas:1,garcom:'',itens:[],taxa:false,abertaEm:null})),
+ mesas:Array.from({length:6},(_,i)=>({n:i+1,aberta:false,pessoas:2,garcom:'',itens:[],taxa:true,acrescimo:null,abertaEm:null})),
+ comandas:Array.from({length:6},(_,i)=>({n:101+i,aberta:false,pessoas:1,garcom:'',itens:[],taxa:false,acrescimo:null,abertaEm:null})),
  deliveries:[], filaKardapio:[], carrinhoKardapio:{chave:chave('kardapio'),itens:[]},
  producoes:[], filaImpressao:[], auditoria:[], fechamentos:[], cartazFila:['pizza','suco'],
  modulos:{base:true,balcao:true,mesa:true,delivery:true,celular:true,kconsulta:true,kcartaz:true,kfiscal:false},
@@ -130,6 +130,7 @@ function normalizarEstado(){ if(!S.configKardapio)S.configKardapio=configKardapi
  if(!S.rascunhoManual?.itens)S.rascunhoManual={chave:chave('manual'),itens:[],cliente:'',telefone:'',bairro:'0',endereco:'',observacao:''};
  /* Implantação Dois Estilos 2026-12-19: padrões novos sem apagar estado salvo */
  if(!Array.isArray(S.fechamentos))S.fechamentos=[];
+ [...(S.mesas||[]),...(S.comandas||[])].forEach(m=>{ if(m.acrescimo===undefined)m.acrescimo=null; });
  S.config={atrasoMin:30,conferenciaMin:5,avisosAtraso:'visual',...S.config};
  S.deliveries.forEach(d=>{ if(!d.quando)d.quando=agora(); });
  S.producoes.forEach(p=>{ if(!p.quando)p.quando=agora(); }); }
@@ -164,6 +165,11 @@ function trava(codigo,contexto={}){ erro={codigo,mensagem:contexto.mensagem||MEN
 function bem(msg){ sucesso=msg; erro=null; salvar(); render(); }
 const prod=id=>S.produtos.find(p=>p.id===id);
 const totalItens=itens=>itens.reduce((a,i)=>a+i.total,0);
+const qtdItens=itens=>itens.reduce((a,i)=>a+(+i.qtd||0),0);
+const fmtQtd=q=>String(Math.round(q*1000)/1000).replace('.',',');
+/* Quem atendeu: nomes distintos de quem lançou os itens; sem lançamento
+   identificado (estado antigo), vale quem abriu/lançou o pedido. */
+const atendentesDe=(itens,fallback='')=>{ const ns=[]; (itens||[]).forEach(i=>{ if(i.quem&&!ns.includes(i.quem))ns.push(i.quem); }); if(!ns.length&&fallback)ns.push(fallback); return ns; };
 function pode(acao){ const p=papelAtual();
  if(p==='dona'||p==='gerente')return true;
  if(acao==='caixa'||acao==='fechar-mesa'||acao==='balcao')return p==='caixa';
@@ -182,7 +188,10 @@ const avisoSemLancamento=a=>usuarioAtual()&&temAcesso(a)&&!temLancamento(a)
    serviço sobre o consumo, removível; divisão igual fecha no centavo. */
 function contaMesa(m){ const subtotal=totalItens(m.itens);
  const taxa=m.taxa?Math.round(subtotal*S.config.taxaServico/100):0;
- return {subtotal,taxa,total:subtotal+taxa}; }
+ /* Acréscimo avulso da conta (pedido de Gleison, 25/12/2026): em % do consumo
+    OU em R$ fixo, sempre com a descrição do que se trata (ex.: couvert). */
+ const acrescimo=!m.acrescimo?0:(m.acrescimo.modo==='pct'?Math.round(subtotal*(+m.acrescimo.valor||0)/100):Math.round(+m.acrescimo.valor||0));
+ return {subtotal,taxa,acrescimo,total:subtotal+taxa+acrescimo}; }
 function dividirCentavos(total,n){ n=Math.max(1,n|0); const b=Math.floor(total/n),s=total-b*n;
  return Array.from({length:n},(_,i)=>b+(i<s?1:0)); }
 function baixarEstoque(chaveBaixa,itens){ if(S.baixas[chaveBaixa])return false;
@@ -221,7 +230,7 @@ function processarImpressao(j,avisar=true){ if(j.estado==='enviado à impressora
 function itemDe(p,qtd,adicionalId='',observacao=''){ const a=ADICIONAIS.find(x=>x.id===adicionalId)||ADICIONAIS[0];
  qtd=Math.max(.001,parseFloat(String(qtd).replace(',','.'))||1);
  return {produto:p.id,nome:p.nome,setor:p.setor,qtd,un:p.un,preco:p.preco,adicional:a.id?a.nome:'',adicionalPreco:a.preco,
-  observacao,total:Math.round((p.preco+a.preco)*qtd)}; }
+  observacao,total:Math.round((p.preco+a.preco)*qtd),quem:usuarioAtual()?.nome||''}; }
 
 /* ---------- Implantação Dois Estilos 2026-12-19: atraso, conferência e relatórios ----------
    Nasce das dores reais das conversas de 12–19/12: pedido que entra e não
@@ -280,7 +289,7 @@ function telaRelatorios(){ const mv=movimentos();
  <h3>Desconto</h3><p class="sub">Não compete nesta cópia: o modular não lança desconto, então não há fonte — nada foi somado nem estimado.</p></section></div>`; }
 
 /* ---------- telas ---------- */
-const listaItens=(itens,remover='')=>itens.length?itens.map((i,n)=>`<div class="item"><span><b>${i.qtd} ${esc(i.un)} × ${esc(i.nome)}</b>${i.adicional?`<br><small>+ ${esc(i.adicional)}</small>`:''}${i.observacao?`<br><small>Obs: ${esc(i.observacao)}</small>`:''}</span><span><b>${brl(i.total)}</b>${remover?` <button type="button" data-acao="${remover}" data-n="${n}" aria-label="Tirar item">${ic('x')}<span>Tirar</span></button>`:''}</span></div>`).join(''):'<p class="sub">Nenhum item ainda. Toque num produto ou bipe o código.</p>';
+const listaItens=(itens,remover='')=>itens.length?itens.map((i,n)=>`<div class="item"><span><b>${i.qtd} ${esc(i.un)} × ${esc(i.nome)}</b>${i.adicional?`<br><small>+ ${esc(i.adicional)}</small>`:''}${i.observacao?`<br><small>Obs: ${esc(i.observacao)}</small>`:''}${i.quem?`<br><small>lançado por ${esc(i.quem)}</small>`:''}</span><span><b>${brl(i.total)}</b>${remover?` <button type="button" data-acao="${remover}" data-n="${n}" aria-label="Tirar item">${ic('x')}<span>Tirar</span></button>`:''}</span></div>`).join(''):'<p class="sub">Nenhum item ainda. Toque num produto ou bipe o código.</p>';
 function telaInicio(){ return `<h2>Operação da loja, sem complicar</h2>
  <p class="sub">Balcão (não é PDV), mesa, comanda e delivery na mesma cópia local de teste, com a base ${K('Food')} intacta por baixo. Loja e dados fictícios.</p>
  <div class="linha"><div class="cartao"><span class="selo ${S.caixa.aberto?'livre':'aberta'}">Caixa ${S.caixa.aberto?'aberto':'fechado'}</span><h3>${S.vendas.length} venda(s) de balcão</h3><p>${S.mesas.filter(m=>m.aberta).length} mesa(s) aberta(s) · ${S.deliveries.length} delivery(s) · ${S.filaImpressao.filter(j=>j.estado!=='enviado à impressora (simulado)').length} impressão(ões) aguardando</p></div>
@@ -319,6 +328,7 @@ function telaBalcao(){ const q=busca.trim().toLowerCase();
  <aside class="cartao fixo"><h3>Pedido do balcão</h3>
  <label>Cliente (opcional)<input id="kfm-cliente" value="${esc(S.rascunho.cliente)}" placeholder="Nome fictício, se quiser"></label>
  <div data-guia="itens">${listaItens(S.rascunho.itens,'tirar-balcao')}</div>
+ <div class="item"><span>Itens lançados</span><b>${fmtQtd(qtdItens(S.rascunho.itens))}</b></div>
  <p>Total<br><span class="totalzao" data-guia="total">${brl(total)}</span></p>
  <div data-guia="pagamento"><h3>Pagamento ${S.config.pagamentoMultiplo?'(pode dividir em várias formas)':'(uma forma)'}</h3>
  ${S.config.formas.map(f=>`<label>${esc(f)} (R$)<input class="kfm-pag" data-forma="${esc(f)}" inputmode="decimal" placeholder="0,00"></label>`).join('')}
@@ -328,7 +338,7 @@ function telaBalcao(){ const q=busca.trim().toLowerCase();
  ${S.vendas.length?`<div class="okbox">Última venda: pedido ${S.vendas.at(-1).pedido}, ${brl(S.vendas.at(-1).total)} (${S.vendas.at(-1).pagamentos.map(p=>esc(p.forma)+' '+brl(p.valor)).join(' + ')}). Estoque baixado uma vez só.</div>`:''}
  </aside></div>`; }
 function telaMesa(tipo){ const lista=tipo==='mesa'?S.mesas:S.comandas, sel=tipo==='mesa'?selMesa:selComanda;
- const m=lista.find(x=>x.n===sel)||lista[0], c=contaMesa(m), rotulo=tipo==='mesa'?'Mesa':'Comanda';
+ const m=lista.find(x=>x.n===sel)||lista[0], c=contaMesa(m), atend=atendentesDe(m.itens,m.garcom), rotulo=tipo==='mesa'?'Mesa':'Comanda';
  const urlConta=enderecoLocal('?kfm='+(tipo)+'&conta='+m.n);
  const qm=buscaMesa.trim().toLowerCase();
  const prodsMesa=S.produtos.filter(x=>x.preco&&noCanal(x,tipo)&&(!qm||x.nome.toLowerCase().includes(qm)||x.codigo.includes(qm)||x.id.includes(qm)));
@@ -351,11 +361,18 @@ function telaMesa(tipo){ const lista=tipo==='mesa'?S.mesas:S.comandas, sel=tipo=
  ${bt('mesa-transferir','voltar','Transferir','data-tipo="'+tipo+'"')}${bt('mesa-juntar','mais','Juntar','data-tipo="'+tipo+'"')}</div>
  <p class="sub">Transferir só para livre; juntar só com aberta. Dividir a conta é no quadro ao lado, no centavo.</p></section>
  <aside class="cartao"><div data-guia="mesa-conta"><h3>Conta</h3>
+ <div class="item"><span>Itens lançados</span><b>${fmtQtd(qtdItens(m.itens))}</b></div>
  <div class="item"><span>Consumo</span><b>${brl(c.subtotal)}</b></div>
  <label><input type="checkbox" id="kfm-mesa-taxa" style="width:auto" ${m.taxa?'checked':''}> Taxa de serviço de ${S.config.taxaServico}% (opcional)</label>
  <div class="item"><span>Taxa</span><b>${brl(c.taxa)}</b></div>
+ ${c.acrescimo?`<div class="item"><span>Acréscimo${m.acrescimo.obs?' — '+esc(m.acrescimo.obs):''}${m.acrescimo.modo==='pct'?' ('+fmtQtd(+m.acrescimo.valor||0)+'% do consumo)':''}</span><b>${brl(c.acrescimo)}</b></div>`:''}
+ <div class="linha"><label style="flex:3">Acréscimo — descrição<input id="kfm-mesa-acresc-obs" placeholder="Ex.: Couvert artístico" value="${m.acrescimo?esc(m.acrescimo.obs||''):''}"></label>
+ <label>Tipo<select id="kfm-mesa-acresc-modo"><option value="pct"${m.acrescimo&&m.acrescimo.modo==='pct'?' selected':''}>% do consumo</option><option value="valor"${m.acrescimo&&m.acrescimo.modo==='valor'?' selected':''}>R$ fixo</option></select></label>
+ <label>Valor<input id="kfm-mesa-acresc-valor" inputmode="decimal" placeholder="10 ou 15,00" value="${m.acrescimo?(m.acrescimo.modo==='pct'?fmtQtd(+m.acrescimo.valor||0):(m.acrescimo.valor/100).toFixed(2).replace('.',',')):''}"></label></div>
+ <div class="linha">${bt('mesa-acrescimo','mais','Aplicar acréscimo','data-tipo="'+tipo+'"')}${m.acrescimo?bt('mesa-acrescimo-tirar','voltar','Tirar acréscimo','data-tipo="'+tipo+'"'):''}</div>
  <p>Total<br><span class="totalzao" data-guia="total">${brl(c.total)}</span></p>
- ${m.pessoas>1&&c.total?`<p>Dividido em ${m.pessoas}: <b>${dividirCentavos(c.total,m.pessoas).map(brl).join(' · ')}</b></p>`:''}</div>
+ ${m.pessoas>1&&c.total?`<p>Dividido em ${m.pessoas}: <b>${dividirCentavos(c.total,m.pessoas).map(brl).join(' · ')}</b></p>`:''}
+ ${atend.length?`<div class="item"><span>Quem atendeu (${atend.length})</span><b>${atend.map(esc).join(' · ')}</b></div>`:''}</div>
  <h3>QR da conta e status</h3><div data-guia="mesa-qr">${qrSvg(urlConta)}</div><small>${esc(urlConta)}</small>
  <label>Recebido no Pix (R$)<input id="kfm-mesa-pago" inputmode="decimal" value="${c.total?(c.total/100).toFixed(2).replace('.',','):''}"></label>
  ${bt('mesa-fechar','ok','Receber e fechar','data-guia="mesa-fechar" data-tipo="'+tipo+'" class="bom"')}
@@ -433,6 +450,7 @@ function telaDeliveryManual(){ const r=S.rascunhoManual,q=buscaManual.trim().toL
  <div class="grade">${vis.map(p=>`<button type="button" class="produto cartao" data-acao="add-manual" data-id="${p.id}">
   ${FOTOS[p.foto]?`<img src="${FOTOS[p.foto]}" alt="">`:''}<span class="pinfo"><b>${esc(p.nome)}</b><br><small>${esc(categoriaDe(p))} · código ${esc(p.codigo)}</small><br><span class="preco">${brl(p.preco)}</span></span></button>`).join('')||'<p class="erro">Nada achado. Apague a busca e toque em Buscar.</p>'}</div></section>
  <aside class="cartao fixo"><h3>Pedido manual</h3><div data-guia="manual-itens">${listaItens(r.itens,'tirar-manual')}</div>
+ <div class="item"><span>Itens lançados</span><b>${fmtQtd(qtdItens(r.itens))}</b></div>
  <div class="item"><span>Itens</span><b>${brl(itens)}</b></div>
  <div class="item"><span>Taxa ${retirada?'(retirada)':'de '+esc(b?.nome||'')}</span><b>${taxaTxt(taxa)}</b></div>
  <p>Total<br><span class="totalzao" data-guia="manual-total">${brl(itens+taxa)}</span></p>
@@ -492,7 +510,7 @@ function telaVitrine(){ const cfg=S.configKardapio, q=buscaVitrine.trim().toLowe
  ${S.filaKardapio.length?`<div class="aviso"><b>${S.filaKardapio.length} pedido(s) guardado(s) na fila.</b><br>${bt('kardapio-reenviar','de_novo','Enviar de novo (um toque)','data-guia="kardapio-reenviar" class="primario"')}</div>`:''}
  ${ultimo?`<div class="okbox" data-guia="delivery-status">Pedido ${ultimo.pedido}: <b>${esc(ultimo.estado)}</b> — a loja acompanha no Delivery dela.</div>`:''}
  </aside></div>`; }
-function telaDelivery(){ const d=S.deliveries.find(x=>x.chave===selDelivery)||S.deliveries[0];
+function telaDelivery(){ const d=S.deliveries.find(x=>x.chave===selDelivery)||S.deliveries[0], atendD=d?atendentesDe(d.itens,d.lancadoPor||''):[];
  const passos=['recebido','aceito','em produção','pronto','saiu','entregue'];
  return `<h2>Delivery</h2><p class="sub">Único painel dos pedidos de fora: cardápio e lançamento manual caem uma vez só aqui, com origem, taxa e status.</p>
  ${deliveriesAtrasados().length?`<div class="erro" role="alert" data-guia="delivery-atraso-faixa">${ic('alerta')} <b>${deliveriesAtrasados().length} pedido(s) ATRASADO(S)</b> — passou de ${+S.config.atrasoMin||30} min e ainda não saiu para entrega. Toque no pedido para ver.</div>`:''}
@@ -506,6 +524,8 @@ function telaDelivery(){ const d=S.deliveries.find(x=>x.chave===selDelivery)||S.
  <aside class="cartao"><h3>Pedido ${d.pedido}</h3><p data-guia="delivery-status"><b>Status: ${esc(d.estado)}</b>${d.motivo?'<br>Motivo: '+esc(d.motivo):''}</p>
  <p><span class="selo">Origem: ${esc(d.origem||'Cardápio')}</span>${d.lancadoPor?` <small>lançado por ${esc(d.lancadoPor)}</small>`:''}</p>
  <p>${esc(d.cliente)}${d.telefone?'<br>'+esc(d.telefone):''}<br>${esc(d.endereco)} — ${esc(d.bairro)}</p><div data-guia="itens">${listaItens(d.itens)}</div>
+ <div class="item"><span>Itens lançados</span><b>${fmtQtd(qtdItens(d.itens))}</b></div>
+ ${atendD.length?`<div class="item"><span>Quem lançou (${atendD.length})</span><b>${atendD.map(esc).join(' · ')}</b></div>`:''}
  <div class="item"><span>Taxa de entrega</span><b>${taxaTxt(d.taxa)}</b></div>
  ${d.pagamentos?.length?`<div class="item"><span>Pagamento</span><b>${d.pagamentos.map(x=>esc(x.forma)+' '+brl(x.valor)).join(' + ')}</b></div>`:''}
  <p>Total${d.taxa==null?' dos itens':''}<br><span class="totalzao" data-guia="total">${brl(d.total)}</span></p>
@@ -1006,15 +1026,27 @@ document.addEventListener('click',async e=>{ const el=e.target.closest('#kfm [da
    if(a==='mesa-transferir'&&d.aberta)return trava('mesa-ja-aberta',{mesa:d.n,onde:'transferir'});
    if(a==='mesa-juntar'&&!d.aberta){ erro={codigo:'mesa-livre',mensagem:'Juntar é com mesa/comanda aberta. Para livre, use Transferir.'}; return render(); }
    d.itens.push(...m.itens); d.aberta=true; d.pessoas=a==='mesa-juntar'?d.pessoas+m.pessoas:m.pessoas; d.taxa=m.taxa;
-   m.itens=[]; m.aberta=false; if(t==='mesa')selMesa=d.n; else selComanda=d.n;
+   if(a==='mesa-transferir')d.acrescimo=m.acrescimo||null; else if(m.acrescimo&&!d.acrescimo)d.acrescimo=m.acrescimo;
+   m.itens=[]; m.aberta=false; m.acrescimo=null; if(t==='mesa')selMesa=d.n; else selComanda=d.n;
    auditar((a==='mesa-juntar'?'Juntou ':'Transferiu ')+t+' para '+d.n); return bem('Conta agora está em '+d.n+', sem perder item.'); }
+ if(a==='mesa-acrescimo'){ if(!exigir('mesa',{},el.dataset.tipo))return; const m=selDe(el.dataset.tipo);
+   if(!m.aberta){ erro={codigo:'mesa-livre',mensagem:'Abra a mesa/comanda antes de lançar o acréscimo.'}; return render(); }
+   const modo=$('#kfm-mesa-acresc-modo')?.value||'pct', obs=($('#kfm-mesa-acresc-obs')?.value||'').trim(), bruto=($('#kfm-mesa-acresc-valor')?.value||'').replace('%','').trim();
+   const numPct=parseFloat(bruto.replace(/\./g,'').replace(',','.'));
+   const valor=modo==='pct'?(Number.isFinite(numPct)?numPct:0):cent(bruto);
+   if(!(valor>0)){ erro={codigo:'acrescimo',mensagem:'Diga o valor do acréscimo: em % do consumo (ex.: 10) ou em R$ fixo (ex.: 15,00).'}; return render(); }
+   m.acrescimo={modo,valor,obs}; salvar();
+   auditar('Acréscimo em '+el.dataset.tipo+' '+m.n+': '+(modo==='pct'?fmtQtd(valor)+'% do consumo':brl(valor))+(obs?' ('+obs+')':''));
+   return bem('Acréscimo na conta: '+brl(contaMesa(m).acrescimo)+(obs?' — '+obs:'')+'. Já entrou no total.'); }
+ if(a==='mesa-acrescimo-tirar'){ const m=selDe(el.dataset.tipo); m.acrescimo=null; salvar();
+   auditar('Acréscimo tirado de '+el.dataset.tipo+' '+m.n); return bem('Acréscimo tirado da conta.'); }
  if(a==='mesa-fechar'){ if(!exigir('fechar-mesa',{},el.dataset.tipo))return; const m=selDe(el.dataset.tipo), c=contaMesa(m);
    if(!m.aberta||!c.total){ erro={codigo:'mesa-livre',mensagem:'Não há conta para fechar aqui.'}; return render(); }
    if(!S.caixa.aberto)return trava('caixa-fechado',{onde:el.dataset.tipo});
    if(cent($('#kfm-mesa-pago').value)!==c.total){ erro={codigo:'pagamento',mensagem:'O recebido tem de fechar com a conta de '+brl(c.total)+'. A conta continua aberta.'}; return render(); }
    baixarEstoque('mesa:'+el.dataset.tipo+':'+m.n+':'+m.abertaEm,m.itens);
-   S.fechamentos.push({tipo:el.dataset.tipo,n:m.n,total:c.total,itens:structuredClone(m.itens),quando:agora(),quem:usuarioAtual()?.nome||PAPEIS[papelAtual()]});
-   auditar(el.dataset.tipo+' '+m.n+' fechada em '+brl(c.total)); m.itens=[]; m.aberta=false; m.abertaEm=null;
+   S.fechamentos.push({tipo:el.dataset.tipo,n:m.n,total:c.total,taxa:c.taxa,acrescimo:c.acrescimo,acrescimoInfo:m.acrescimo?{...m.acrescimo}:null,itens:structuredClone(m.itens),quando:agora(),quem:usuarioAtual()?.nome||PAPEIS[papelAtual()]});
+   auditar(el.dataset.tipo+' '+m.n+' fechada em '+brl(c.total)); m.itens=[]; m.aberta=false; m.abertaEm=null; m.acrescimo=null;
    return bem('Conta recebida no centavo e fechada.'); }
  if(a==='add-kardapio'){ capturarVitrine(); const p=prod(el.dataset.id); S.carrinhoKardapio.itens.push(itemDe(p,1)); return bem(p.nome+' na sacolinha.'); }
  if(a==='kardapio-retirada'){ capturarVitrine(); vBairro='retirada'; return bem('Trocado para retirada na loja, sem taxa. A sacolinha continua igual.'); }
