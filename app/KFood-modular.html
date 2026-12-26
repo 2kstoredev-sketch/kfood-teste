@@ -890,7 +890,23 @@ byId('newUserForm').onsubmit=async e=>{e.preventDefault();const msg=byId('newUse
  registrarAuditoria('Usuário criado',code,'',FUNCOES[funcao].nome);
  msg.textContent='Usuário criado: '+nome+' entra com o usuário '+code+' e a senha definida, já com as restrições de '+FUNCOES[funcao].nome+'.';
  e.target.reset();renderUsers()};
-byId('logout').onclick=()=>window.kfSair&&window.kfSair();
+/* Sair de verdade (26/12/2026): o botao chamava window.kfSair, funcao que
+   nao existia em nenhum arquivo — clicar nao fazia nada. Agora encerra a
+   sessao: registra na auditoria, limpa usuario/funcao da memoria e o
+   kf-role do sessionStorage, limpa o formulario e volta a tela de login
+   via render()/paintShell(). */
+function sairDoSistema(){
+ if(!currentUser)return;
+ registrarAuditoria('Sessão encerrada',currentUser,'','');
+ currentUser='';currentFuncao='';page='inicio';
+ try{sessionStorage.removeItem('kf-role')}catch(e){}
+ const sf=byId('signForm');if(sf)sf.reset();
+ const lm=byId('loginMsg');if(lm)lm.textContent='';
+ render();
+ byId('loginCode')?.focus({preventScroll:true});
+}
+window.kfSair=sairDoSistema;
+byId('logout').onclick=()=>sairDoSistema();
 document.addEventListener('submit',e=>{if(['signForm','punchForm','firstForm'].includes(e.target.id))return;const section=e.target.closest('section');if(!currentUser||(section&&section.hidden)){e.preventDefault();e.stopImmediatePropagation()}},true);
 
 function operatorFields(){return field('Fabricação','made','type="date" required value="'+today()+'"')+field('Validade definida pela cozinha','expires','type="date" required')+'<label>Operador<select id="worker" required><option value="">Selecione</option>'+(state.workers||[]).map(n=>'<option>'+esc(n)+'</option>').join('')+'</select></label>'}
@@ -30567,7 +30583,12 @@ window.KFoodModular={
 .kfg-topo strong{display:block;font-size:1.05rem;color:#3524A8}
 .kfg-sub{color:#4B4766;font-size:.86rem}
 .kfg-passos{list-style:none;margin:10px 0 4px;padding:0;display:grid;gap:8px}
-.kfg-passo{display:flex;gap:10px;align-items:flex-start;border:1px solid #C9A7FF;border-radius:10px;padding:8px 10px;background:#fff}
+/* Sem rolagem lateral no celular (26/12/2026): a linha da etapa "Produzir"
+   tem dois botoes ("Fazer agora" + "Preparar e porcionar"); sem flex-wrap e
+   sem min-width:0 no nome, a linha nao quebrava e estourava a tela de 420px
+   em 46px (Inicio/Compras/Producao). Agora o botao alternativo desce pra
+   linha de baixo quando nao cabe. */
+.kfg-passo{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start;border:1px solid #C9A7FF;border-radius:10px;padding:8px 10px;background:#fff}
 .kfg-passo .kfg-num{flex:0 0 auto;width:26px;height:26px;border-radius:50%;background:#E4DBF5;color:#3524A8;font-weight:800;display:flex;align-items:center;justify-content:center}
 .kfg-passo.feita{opacity:.78}
 .kfg-passo.feita .kfg-num{background:#1E7A46;color:#fff}
@@ -30575,7 +30596,7 @@ window.KFoodModular={
 .kfg-passo.atual .kfg-num{background:#7028D9;color:#fff}
 .kfg-passo.andamento{border-color:#B8860B}
 .kfg-passo.andamento .kfg-num{background:#B8860B;color:#fff}
-.kfg-nome{flex:1 1 auto;font-weight:700}
+.kfg-nome{flex:1 1 auto;min-width:0;font-weight:700}
 .kfg-nome small{display:block;font-weight:400;color:#4B4766}
 .kfg-selo{font-style:normal;font-size:.72rem;font-weight:800;color:#7028D9;text-transform:uppercase;letter-spacing:.02em}
 .kfg-passo.feita .kfg-selo{color:#1E7A46}
